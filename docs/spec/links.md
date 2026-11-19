@@ -1,0 +1,71 @@
+# Links
+
+## Syntax and targets
+
+### Link syntax {#REQ-LNK-001}
+
+A link is `[[target]]`, optionally followed directly by `{relation}`. The same syntax is used in Markdown, in docstrings
+and in comments, in every supported language.
+
+### Code in Markdown is not scanned {#REQ-LNK-011}
+
+Text inside Markdown code spans and code blocks is not scanned for links, so docs can show link syntax as an example.
+
+### Target kinds {#REQ-LNK-002}
+
+A link target is one of:
+
+- an **item**: an ID that matches a source's ID pattern;
+- a **code node**: `path::qualname`, where `path` is relative to the repository root;
+- a **doc page or section**: `page` or `page#anchor`, where `page` is the file's path under the docs root without
+  `.md`, or `#anchor` alone for a section of the same page.
+
+### Code node IDs {#REQ-LNK-003}
+
+A code node's ID is its file path and its qualified name as the language adapter reports it
+(`src/cairn/graph.py::Graph.suspects`). When a qualified name alone is ambiguous, it is followed by the parameter types
+in parentheses.
+
+### Every link resolves {#REQ-LNK-004}
+
+`cairn check` reports every link whose target does not exist, with its file and line, and suggests the closest existing
+targets.
+
+## Relations
+
+### Tracked relations {#REQ-LNK-005}
+
+A tracked link has one of four relations: `implements`, `tests`, `refines` or `explains`. Any other link is a
+reference.
+
+### References are checked for existence only {#REQ-LNK-006}
+
+A reference is checked by [[REQ-LNK-004]] and has no fingerprint, rule or clearance.
+
+### Relations are inferred from position {#REQ-LNK-007}
+
+A link without an explicit relation gets one from where it is written:
+
+| Where the link is written | Relation |
+|---|---|
+| Attached to a code anchor that is not a test ([[REQ-ANC-002]]) | `implements` |
+| Attached to a test | `tests` |
+| On a `refines:` field line | `refines` |
+| On an `explains:` field line, or a `Design:` line in a module docstring | `explains` |
+| Anywhere else | reference |
+
+### Explicit relation {#REQ-LNK-008}
+
+`{relation}` directly after a link sets its relation and overrides inference. `cairn check` reports an unknown
+relation name, and a relation that cannot hold between the two kinds of node (for example, an item that `tests`
+something).
+
+### Tests are identified by the language adapter {#REQ-LNK-009}
+
+Whether a code anchor is a test is decided by its language adapter. For Python: functions and methods whose names start
+with `test`, in files named `test_*.py` or `*_test.py`.
+
+### The same link written twice is one link {#REQ-LNK-010}
+
+A link between the same two nodes with the same relation, written in more than one place (for example `Design:` in the
+code and `explains:` in the doc), is one tracked link.

@@ -1,0 +1,67 @@
+# Code style
+
+## The priority {#priority}
+
+1. **Fulfil the spec.** Code that is easy to read and wrong is still wrong.
+2. **Be easy to read.** Second only to the spec, ahead of everything else: brevity, cleverness, generality, and
+   performance that nobody has measured a need for.
+
+Code is read far more often than it is written, by people reviewing what an agent wrote and by agents arriving with no
+memory of earlier sessions. Every rule below serves the reader who arrives cold. When a rule here would make a piece of
+code harder to read, legibility wins and the exception is explained in a comment.
+
+## Shape {#shape}
+
+- **One thing per function.** If its name needs "and", split it. A function a reader cannot hold in their head at once,
+  roughly what fits on a screen, is too long.
+- **Flat over nested.** Return early for the special cases, then handle the main case at the left margin. More than
+  three levels of indentation in a function is a sign to restructure.
+- **Straight-line over clever.** A loop with a named variable beats a nested comprehension; an `if` beats a conditional
+  expression inside another expression; two plain statements beat one dense one.
+- **Explicit over implicit.** Pass what a function needs as arguments. No module-level mutable state, no globals, no
+  behavior that depends on import order.
+- **One way to do each thing.** Before adding a module, class, option or file format, name the existing one it extends
+  or replaces.
+
+## Names {#names}
+
+- Names say what a thing is in the project's own words: the vocabulary of [[spec/index]] and [[architecture#concepts]]
+  (*item*, *anchor*, *link*, *source*, *fingerprint*), not synonyms.
+- Whole words. `fingerprint`, not `fp`; `source_id`, not `sid`. Loop indices and well-known conventions (`i`, `path`)
+  are fine.
+- Functions are verbs (`resolve_target`), values are nouns (`resolved_links`), booleans read as questions
+  (`is_test`, `has_explicit_id`).
+
+## Types {#types}
+
+- **Type hints on every function signature**, public or private.
+- **Named types at the seams.** Data that crosses a module boundary is a dataclass (frozen where possible), an `Enum`
+  or a `Protocol`, never a bare `dict` or a tuple whose positions the reader has to remember.
+- **No magic.** No metaclasses, no monkey-patching, no `__getattr__` tricks, no dynamic attribute creation. If a reader
+  has to run the code to know what it does, rewrite it.
+
+## Comments and docstrings {#comments}
+
+- Docstrings follow `AGENTS.md`: what the function does, its arguments, what it raises and any side effect, with
+  `[[links]]` to the items it implements.
+- Comments say *why*, or what the code cannot say: a constraint, a trap, a reason something that looks wrong is right.
+  They never restate the next line, and never explain a change to a reviewer; that belongs on the change page.
+
+## Dependencies {#dependencies}
+
+- The standard library first. A dependency is added when it removes real complexity (tree-sitter, pygls, the MCP SDK),
+  not to save a few lines.
+
+## Tests {#tests}
+
+- A test reads as a short story: set up, act, check. One behavior per test, named for that behavior
+  (`test_reformatting_keeps_fingerprint`).
+- Test data is written out in the test where it fits, so the reader does not have to open a fixture file to understand
+  the case.
+- Each test's docstring links the item it tests.
+
+## Tooling {#tooling}
+
+Formatting and lint rules are enforced by tools, so reviews spend no time on them. Ruff (format and lint) and a type
+checker are set up in slice 1. The tools' settings serve this page; where a tool rule fights legibility, the rule is
+turned off.

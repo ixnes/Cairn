@@ -1,0 +1,81 @@
+# Queries
+
+## Shape of the query layer
+
+### One command registry {#REQ-QRY-001}
+
+Each query command is defined once, as a typed function with a docstring. The CLI commands, the MCP tools and the
+language server's custom requests are generated from those definitions, and the docstrings are their descriptions.
+
+### MCP tools {#REQ-QRY-002}
+
+The MCP server offers `cairn_brief`, `cairn_links`, `cairn_find`, `cairn_impact`, `cairn_status` and `cairn_clear`.
+`cairn_clear` is the only one that writes, and every other tool is marked read-only.
+
+### Detail levels {#REQ-QRY-003}
+
+Every query takes a detail level, `concise`, `normal` or `full`, and keeps its output within a size set for that level.
+
+### Output can be followed {#REQ-QRY-004}
+
+Every node in query output is named by its ID, which can be passed to another query unchanged. When output is shortened
+to fit its detail level, it says what was left out and gives the command that returns it.
+
+### Errors suggest a fix {#REQ-QRY-005}
+
+A query given an unknown ID suggests the closest existing IDs. A query given a location that is not in any anchor
+returns the nearest enclosing ones.
+
+### Empty results say why {#REQ-QRY-006}
+
+When a query finds no links for code, it says so, reports how much of the file or folder is linked at all, and names doc
+pages that mention the code without linking it.
+
+### Results are current {#REQ-QRY-007}
+
+Before answering, cairn re-reads every file that has changed since it was last indexed. If it cannot, it says the
+result may be stale.
+
+## Commands
+
+### brief {#REQ-QRY-008}
+
+`brief` takes an ID or a `file:line` range and returns what governs it: the items it is linked to, with their
+statements, the items those refine, the doc sections that explain them, the tests linked to them with their last known
+result, and any open suspects or warnings.
+
+### links {#REQ-QRY-009}
+
+`links` takes an ID and returns its neighbouring nodes, with the relation and status of each link, optionally filtered
+by relation and direction and followed to a given depth.
+
+### find {#REQ-QRY-010}
+
+`find` searches item statements, headings and code node names, and returns matching IDs with a short excerpt.
+
+### impact uses the rules {#REQ-QRY-011}
+
+`impact` takes an ID and returns the links that would become suspect or warned if that node changed, by applying the
+rules table.
+
+### status {#REQ-QRY-012}
+
+`status` returns suspect and warned links, link-set events, and clearances pending review. At the `full` detail level it
+includes, for each, the rule that fired and the difference that caused it.
+
+### guide {#REQ-QRY-013}
+
+`cairn guide` prints instructions for coding agents on using cairn, generated from the command registry.
+
+## Around the queries
+
+### Query log {#REQ-QRY-014}
+
+When enabled in `cairn.toml`, cairn records each query, its arguments and detail level, the size of its output, and the
+time, in `.cairn/log/`. It is off by default.
+
+### Agent hooks {#REQ-QRY-015}
+
+Cairn provides hook adapters for coding agents that support them. Before an edit, the hook gives the agent the `brief`
+for the lines being edited, at the `concise` level, at most once per anchor per session. Before the agent ends its
+turn, the hook reports new suspects and link-set events.

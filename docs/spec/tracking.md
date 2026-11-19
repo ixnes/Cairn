@@ -1,0 +1,119 @@
+# Tracking
+
+## Fingerprints
+
+### Item fingerprint {#REQ-FP-001}
+
+An item's fingerprint is a hash of its statement with whitespace normalized. The title, fields and notes are not part
+of it.
+
+### Doc section fingerprint {#REQ-FP-002}
+
+A doc section's fingerprint is a hash of its body with whitespace and Markdown emphasis normalized.
+
+### Code fingerprint {#REQ-FP-003}
+
+A code anchor's fingerprint is a hash of its syntax tree with comments removed and whitespace normalized. Docstrings are
+part of it.
+
+### Formatting never changes a fingerprint {#REQ-FP-004}
+refines: [[REQ-FP-003]]
+
+Reformatting code, or adding, removing or editing a comment (links included), leaves its fingerprint unchanged.
+
+## The lock file
+
+### The lock file records tracked links {#REQ-LCK-001}
+
+`cairn.lock`, in TOML, records each tracked link: its downstream and upstream node, its relation, the fingerprints its
+rules watch, and its clearance and review if it has them.
+
+### Merge-friendly layout {#REQ-LCK-002}
+
+Entries in `cairn.lock` are sorted by downstream node, upstream node and relation, and are written the same way every
+time, so that unrelated changes do not touch the same lines.
+
+### Snapshots {#REQ-LCK-003}
+
+For every fingerprint recorded in `cairn.lock`, the normalized text it was computed from is kept in
+`.cairn/snapshots/`, named by the fingerprint, and committed.
+
+## Rules
+
+### Rules are a table {#REQ-RUL-001}
+
+What happens when a watched end of a tracked link changes is decided by a table of rules. Each rule names a relation, the
+end it watches (`upstream`, `downstream` or `both`) and a level (`suspect`, `warn` or `none`). Cairn ships default
+rules, and `cairn.toml` can replace any of them.
+
+### Upstream and downstream {#REQ-RUL-002}
+
+The upstream end of a tracked link is the intent side:
+
+| Relation | Upstream | Downstream |
+|---|---|---|
+| `implements` | the item | the code |
+| `tests` | the item | the test |
+| `refines` | the refined item | the refining item |
+| `explains`, between a doc section and code | the doc section | the code |
+| `explains`, between a doc section and an item | the item | the doc section |
+
+### Default rules {#REQ-RUL-003}
+
+| Relation | Watches | Level |
+|---|---|---|
+| `implements` | upstream | `suspect` |
+| `implements` | downstream | `warn` |
+| `tests` | both | `suspect` |
+| `refines` | upstream | `suspect` |
+| `explains` | upstream | `suspect` |
+
+### One hop {#REQ-RUL-004}
+
+A link becomes suspect only when an end it watches changes. A suspect link does not make other links suspect.
+
+### Every result can be explained {#REQ-RUL-005}
+
+`cairn explain` names, for a suspect or warned link, the rule that fired and the end that changed.
+
+## Link-set events
+
+### Changes to links are events {#REQ-LST-001}
+
+Cairn compares the tracked links in the repository with those in `cairn.lock` and reports each difference as an event
+pending review: **added**, **removed** or **relation changed**.
+
+### Moved links {#REQ-LST-002}
+
+A removed link and an added link with the same upstream node and relation, in the same change, are reported as one
+**moved** event.
+
+## Clearance and review
+
+### Clearing {#REQ-CLR-001}
+
+A suspect link or a link-set event is cleared with a kind (`updated`, `no-impact` or `deferred`), a reason, the node
+whose change caused it, and the identity of whoever cleared it.
+
+### Reasons are not empty {#REQ-CLR-002}
+
+Cairn rejects a clearance whose reason is empty or a single word.
+
+### Deferred links stay suspect {#REQ-CLR-003}
+
+A link cleared as `deferred` is still reported as suspect, with its clearance shown.
+
+### Review {#REQ-CLR-004}
+
+A cleared link is reviewed by a person, recorded with their git identity, a verdict (`accept` or `reject`) and an
+optional note. Accepting records the current fingerprints and snapshots. Rejecting returns the link to suspect with the
+note.
+
+### The reviewer sees what changed {#REQ-CLR-005}
+
+For a cleared link, cairn shows the difference between the snapshot of the changed end at its last review and its
+current text.
+
+### Clearances are grouped by cause {#REQ-CLR-006}
+
+Cairn presents pending clearances grouped by the node whose change caused them, showing that node's difference once.

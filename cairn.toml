@@ -1,0 +1,17 @@
+# cairn's configuration for its own repository.
+# Read by cairn from slice 1 on; see docs/spec/sources.md.
+
+docs_root = "docs"
+
+[[source]]
+id = "spec"
+path = "docs/spec"
+mode = "editable"
+id_pattern = 'REQ-[A-Z]+-\d{3}'
+
+# The default rules (docs/spec/tracking.md, REQ-RUL-003) apply; none are overridden.
+
+[log]
+# The query log (REQ-QRY-014). Off by default; turned on here once the query slice (slice 3) exists, so cairn's
+# own development produces evidence.
+enabled = false

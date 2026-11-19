@@ -1,0 +1,13 @@
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+dist/
+build/
+
+# MkDocs output
+site/
+
+# cairn: the index and the query log are local; snapshots are committed
+.cairn/index/
+.cairn/log/

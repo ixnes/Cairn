@@ -1,0 +1,53 @@
+# Item and doc format
+
+## Items
+
+### An item is a heading with an ID {#REQ-ITM-001}
+
+An item is a Markdown heading, of any level, in a file of a source, with an explicit ID written `{#ID}` at the end of
+the heading line. The text before the ID is the item's title.
+
+### Field lines {#REQ-ITM-002}
+
+Lines of the form `key: value` directly under a heading, up to the first blank line, are fields. The known keys on an
+item are `refines`, `revision` and `tags`. Cairn keeps unknown keys, shows them, and warns that they have no effect.
+
+### The statement {#REQ-ITM-003}
+
+An item's statement is its content after the field lines up to its first note or the next heading, whichever comes
+first. Lists, tables and code blocks in that range are part of the statement.
+
+### Notes {#REQ-ITM-004}
+
+A paragraph that starts with `Note:` begins the item's notes, which run to the next heading. Notes are shown with the
+item and are not part of the statement.
+
+### Headings without IDs group items {#REQ-ITM-005}
+
+A heading without an explicit ID in a source file groups the items under it. It is not a node.
+
+### Nested items are separate {#REQ-ITM-006}
+
+An item heading nested under another item is its own node. The parent's statement does not include it, and nesting
+does not create a link between them.
+
+## Doc sections
+
+### Every other heading is a doc section {#REQ-ITM-007}
+
+Every heading in a Markdown file under the docs root that is not in a source is a doc section. Its anchor is its
+explicit ID when it has one, and otherwise the slug MkDocs would generate. A doc section's body runs to the next heading
+of the same or a higher level, without its field lines.
+
+### Doc sections use the same fields {#REQ-ITM-008}
+
+Field lines under a doc section heading follow [[REQ-ITM-002]], except that the known keys on a doc section are
+`explains` and `tags`. `explains:` lists the items, doc sections or code that the section explains.
+
+## Rendering
+
+### Files render in MkDocs {#REQ-ITM-009}
+
+Item and doc files are valid Markdown that MkDocs renders with the `attr_list` extension. With the cairn MkDocs plugin,
+links render as links, field lines render as a compact strip under the heading, notes render as muted text, and items
+from read-only sources are marked as imported, with their revision.

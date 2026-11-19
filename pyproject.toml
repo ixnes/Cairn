@@ -1,0 +1,17 @@
+[project]
+name = "cairn"
+version = "0.1.0"
+description = "Links requirements, docs, code and tests, and tells people and agents when a link may no longer hold."
+readme = "README.md"
+authors = [
+    { name = "Erik Lampe", email = "lampe.erik@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+cairn = "cairn:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
