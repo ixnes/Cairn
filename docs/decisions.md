@@ -20,16 +20,16 @@ a change page per branch). Cairn adds a requirements layer above them, suspect l
 
 ## 2. Requirements are the top layer {#requirements-layer}
 
-Requirement items sit above architecture and design docs. They state what must be true; design docs say why the parts
-are shaped as they are. Explanation does not live in the requirements: an item is a statement, and the reasons are in
-docs linked to it. See [[#item-format]].
+Requirements sit above architecture and design docs. They state what must be true; design docs say why the parts are
+shaped as they are. Explanation does not live in the requirements: a requirement is a statement, and the reasons are in
+docs linked to it. See [[#requirement-format]].
 
 ## 3. Intended use: a development aid, not a quality record {#intended-use}
 explains: [[REQ-USE-002]], [[REQ-USE-005]]
 
 Cairn is meant to be usable in regulated settings, such as medical device software. Its outputs are records of
 developer review and are not quality records, and it does not replace code review, design verification or any other
-quality process. It is meant to be lightly validated on that basis. The statement is the first spec item
+quality process. It is meant to be lightly validated on that basis. The statement is the first requirement
 ([[REQ-USE-002]]) so that changing it is an intent change, made on purpose and flagged.
 
 Vocabulary follows from this: where it is reasonable, cairn avoids regulated terms. It says *review* rather than
@@ -71,54 +71,59 @@ rewrite.
 ## 7. Sources, and refinement as a relation {#sources}
 explains: [[REQ-SRC-001]], [[REQ-SRC-002]], [[REQ-SRC-005]]
 
-Items come from **sources** declared in `cairn.toml`. A source has a **mode**: `read-only` (items that came from
-outside, such as a QMS, and are never edited in the repo) or `editable`. A **refinement** is any item that carries a
-`refines` link to another item; it is a relation, not a kind of source.
+Requirements come from **sources** declared in `cairn.toml`. A source has a **mode**: `read-only` (requirements that
+came from outside, such as a QMS, and are never edited in the repo) or `editable`. A **refinement** is any requirement
+that carries a `refines` link to another requirement; it is a relation, not a kind of source.
 
 **Reversal.** At first, refinements and editable sources were the same thing. That fails for repos with no read-only
-requirements, such as cairn itself, whose items are editable but refine nothing. The two axes were separated.
+requirements, such as cairn itself, whose requirements are editable but refine nothing. The two axes were separated.
 
-A source can require that its items refine items of another source (for a regulated project: every `dev` item refines
-an `srs` item). This is optional configuration, not part of the model.
+A source can require that its requirements refine requirements of another source (for a regulated project: every `dev`
+requirement refines an `srs` requirement). This is optional configuration, not part of the model.
 
-## 8. Read-only items arrive as Markdown; import is out of scope {#import}
+## 8. Read-only requirements arrive as Markdown; import is out of scope {#import}
 explains: [[REQ-SRC-003]]
 
-How requirements get from a QMS or another requirements tool into the repo is out of scope. Cairn assumes
-an importer writes Markdown in cairn's item format, with a `revision` field, and reads only that. A new revision is the
+How requirements get from a QMS or another requirements tool into the repo is out of scope. Cairn assumes an importer
+writes Markdown in cairn's requirement format, with a `revision` field, and reads only that. A new revision is the
 natural trigger for suspects downstream.
 
-## 9. Item format {#item-format}
-explains: [[REQ-ITM-001]], [[REQ-ITM-003]], [[REQ-ITM-004]]
+## 9. Requirement format {#requirement-format}
+explains: [[REQ-FMT-001]], [[REQ-FMT-003]], [[REQ-FMT-004]]
 
-An item is a Markdown heading with an explicit ID (`{#REQ-SUS-001}`, Python-Markdown `attr_list`), optional
+A requirement is a Markdown heading with an explicit ID (`{#REQ-SUS-001}`, Python-Markdown `attr_list`), optional
 `key: value` field lines directly under it, then the statement. A `Note:` paragraph and anything after it up to the next
-heading is a note: shown, not part of the statement. Headings without IDs group items. Doc sections use the same heading
-and field syntax; whether a heading is an item depends on whether its file is in a source and its ID matches the
-source's pattern.
+heading is a note: shown, not part of the statement. Headings without IDs group requirements. Doc sections use the same
+heading and field syntax; whether a heading is a requirement depends on whether its file is in a source and its ID
+matches the source's pattern.
 
-Items are headings rather than list entries because each gets an anchor and a table-of-contents entry for free,
-statements sometimes need sub-lists or tables, and one parsing rule covers items and doc sections. The raw Markdown is
-heavier than a list; the MkDocs plugin renders items compactly. If writing items as headings feels heavy in use, a list
-form can be added later.
+Requirements are headings rather than list entries because each gets an anchor and a table-of-contents entry for free,
+statements sometimes need sub-lists or tables, and one parsing rule covers requirements and doc sections. The raw
+Markdown is heavier than a list; the MkDocs plugin renders requirements compactly. If writing requirements as headings
+feels heavy in use, a list form can be added later.
 
-**Reversal.** Items first had an inline `Rationale:` paragraph, unhashed. It was dropped: explanation inline in the
-requirements cuts against "each fact lives in one place". Reasons live in doc sections linked with `explains`. A short
-`Note:` stays for annotations that are not explanations ("wording from SRS rev C").
+**Reversal.** Requirements first had an inline `Rationale:` paragraph, unhashed. It was dropped: explanation inline in
+the requirements cuts against "each fact lives in one place". Reasons live in doc sections linked with `explains`. A
+short `Note:` stays for annotations that are not explanations ("wording from SRS rev C").
+
+**Reversal: "requirement", not "item".** Until slice 1 these were called *items*, and the spec area was `REQ-ITM`. The
+owner found "item" unintuitive, so they are called requirements everywhere: in the spec, the docs, the code and cairn's
+output. The area is now `REQ-FMT`, after its page, [[spec/format]]. A refinement is still a requirement, one with a
+`refines` link.
 
 ## 10. Node IDs {#node-ids}
 explains: [[REQ-LNK-002]], [[REQ-LNK-003]]
 
-Items: their declared ID. Doc sections: page path and anchor (`design/suspects#propagation`), using an explicit `{#id}`
-when there is one. Code and tests: file path and qualified name (`src/cairn/graph.py::Graph.suspects`). Dotted module
-paths were rejected because they mean different things in each language; path plus qualified name works everywhere. The
-cost is that moving a file breaks its links, which is the point: a loud break instead of a quiet one.
+Requirements: their declared ID. Doc sections: page path and anchor (`design/suspects#propagation`), using an explicit
+`{#id}` when there is one. Code and tests: file path and qualified name (`src/cairn/graph.py::Graph.suspects`). Dotted
+module paths were rejected because they mean different things in each language; path plus qualified name works
+everywhere. The cost is that moving a file breaks its links, which is the point: a loud break instead of a quiet one.
 
 ## 11. Link syntax and relations {#links}
 explains: [[REQ-LNK-001]], [[REQ-LNK-007]]
 
 A link is `[[target]]`, the same in Markdown, docstrings and comments in every language. The kind of target is clear
-from its shape: an item ID matches a source's pattern, a code node contains `::`, anything else is a doc page or
+from its shape: a requirement ID matches a source's pattern, a code node contains `::`, anything else is a doc page or
 section. Compatibility with any earlier link syntax is not a goal.
 
 Tracked links carry one of four relations: `implements`, `tests`, `refines`, `explains`. The relation is inferred from
@@ -158,8 +163,8 @@ Judgement calls for hard cases, not yet worked out in detail:
 ## 14. Fingerprints: content only {#fingerprints}
 explains: [[REQ-FP-001]], [[REQ-FP-003]], [[REQ-FP-004]]
 
-An item's fingerprint covers its statement (not its title, fields or notes). A doc section's covers its body. A code
-node's covers its tree-sitter syntax tree with comments removed and whitespace normalized; docstrings are included,
+A requirement's fingerprint covers its statement (not its title, fields or notes). A doc section's covers its body. A
+code node's covers its tree-sitter syntax tree with comments removed and whitespace normalized; docstrings are included,
 because they are the contract. Formatting changes never change a fingerprint, so they never raise suspects.
 
 ## 15. Changes to links are diffed, not fingerprinted {#link-set}
@@ -204,7 +209,7 @@ reason that names something specific, the cause (the node whose change triggered
 - The reviewer must see what changed, and a hash cannot show that. Recording the commit of the last review was rejected
   because squash merges (the default on some code hosts) delete those commits. A **snapshot store**
   (`.cairn/snapshots/<fp>`) keeps the normalized text of each reviewed version instead.
-- Clearances are grouped by cause, so one item change that touches eight links shows its diff once.
+- Clearances are grouped by cause, so one requirement change that touches eight links shows its diff once.
 - The tool rejects empty or one-word reasons and does not pretend to judge substance.
 - Anyone can clear, and the clearing identity is recorded. Review is recorded with the reviewer's git identity: honest,
   not tamper-proof. That is enough for a development aid alongside real code review. The review record is plain data in
@@ -259,12 +264,12 @@ copies a corpus to a temporary folder, converts it there, and never modifies the
 **Reversal.** A private project was first chosen as the larger corpus. Public projects replaced it: anyone can
 reproduce a run, and nothing private enters this repository.
 
-**Reversal: evals are deferred, not dropped.** On a closer look, converting the corpora's cross-references only
-produces references from docs to code: no items, no `implements` or `tests` links, nothing that can become suspect. A
-fair eval needs three things that are real work:
+**Reversal: evals are deferred, not dropped.** On a closer look, converting the corpora's cross-references only produces
+references from docs to code: no requirements, no `implements` or `tests` links, nothing that can become suspect. A fair
+eval needs three things that are real work:
 
-- a **linking pass** on a corpus (items and links added by an agent and a person), measured as part of the result,
-  because that is what adopting cairn on an existing codebase costs;
+- a **linking pass** on a corpus (requirements and links added by an agent and a person), measured as part of the
+  result, because that is what adopting cairn on an existing codebase costs;
 - **tasks with an answer nobody on the project wrote**, replayed from the corpus's real history (check out the commit
   before a merged fix, give the agent the issue, judge by the fix's own tests), with links made before the tasks are
   chosen so they cannot point at the answers;
@@ -275,6 +280,13 @@ The documentation system is worth having even if the query layer turns out to sa
 until cairn's own repository is large enough to be a useful first corpus. The first public corpus will be packaging's
 version module against PEP 440; attrs and pydantic stay as later candidates. The query log ([[REQ-QRY-014]]) stays in
 the query slice, so evidence from real use accumulates in the meantime.
+
+**Reversal: no external corpora for now.** The candidate list (`evals/corpora.toml`) was removed by the owner. A
+project that does not use cairn has to be linked by us before it can be evaluated, and links we add to someone else's
+code measure our linking more than cairn. The eval will run on cairn's own repository once development is far enough
+along to give it some size. That is not ideal (the repository is small, and its links were written by the people
+building the tool), but it is the only corpus with real links. External corpora wait until cairn is adopted in a
+project that links its own code.
 
 ## 20. CI is out of scope for now {#ci}
 

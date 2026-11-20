@@ -15,8 +15,9 @@ Text inside Markdown code spans and code blocks is not scanned for links, so doc
 
 A link target is one of:
 
-- an **item**: an ID that matches a source's ID pattern;
-- a **code node**: `path::qualname`, where `path` is relative to the repository root;
+- an **requirement**: an ID that matches a source's ID pattern;
+- a **code node**: `path::qualname` for a symbol, or `path` alone for a module, where `path` is relative to the
+  repository root and ends in an extension a language adapter reads (`.py`);
 - a **doc page or section**: `page` or `page#anchor`, where `page` is the file's path under the docs root without
   `.md`, or `#anchor` alone for a section of the same page.
 
@@ -48,16 +49,18 @@ A link without an explicit relation gets one from where it is written:
 
 | Where the link is written | Relation |
 |---|---|
-| Attached to a code anchor that is not a test ([[REQ-ANC-002]]) | `implements` |
-| Attached to a test | `tests` |
+| Attached to a code anchor that is not a test ([[REQ-ANC-002]]), pointing at a requirement | `implements` |
+| Attached to a test, pointing at a requirement | `tests` |
 | On a `refines:` field line | `refines` |
 | On an `explains:` field line, or a `Design:` line in a module docstring | `explains` |
-| Anywhere else | reference |
+| Anywhere else, including a code anchor pointing at anything but a requirement | reference |
+
+A link on a field line or a `Design:` line whose relation cannot hold between its two nodes is an error.
 
 ### Explicit relation {#REQ-LNK-008}
 
 `{relation}` directly after a link sets its relation and overrides inference. `cairn check` reports an unknown
-relation name, and a relation that cannot hold between the two kinds of node (for example, an item that `tests`
+relation name, and a relation that cannot hold between the two kinds of node (for example, a requirement that `tests`
 something).
 
 ### Tests are identified by the language adapter {#REQ-LNK-009}

@@ -26,7 +26,7 @@ code harder to read, legibility wins and the exception is explained in a comment
 ## Names {#names}
 
 - Names say what a thing is in the project's own words: the vocabulary of [[spec/index]] and [[architecture#concepts]]
-  (*item*, *anchor*, *link*, *source*, *fingerprint*), not synonyms.
+  (*requirement*, *anchor*, *link*, *source*, *fingerprint*), not synonyms.
 - Whole words. `fingerprint`, not `fp`; `source_id`, not `sid`. Loop indices and well-known conventions (`i`, `path`)
   are fine.
 - Functions are verbs (`resolve_target`), values are nouns (`resolved_links`), booleans read as questions
@@ -43,7 +43,7 @@ code harder to read, legibility wins and the exception is explained in a comment
 ## Comments and docstrings {#comments}
 
 - Docstrings follow `AGENTS.md`: what the function does, its arguments, what it raises and any side effect, with
-  `[[links]]` to the items it implements.
+  `[[links]]` to the requirements it implements.
 - Comments say *why*, or what the code cannot say: a constraint, a trap, a reason something that looks wrong is right.
   They never restate the next line, and never explain a change to a reviewer; that belongs on the change page.
 
@@ -58,7 +58,7 @@ code harder to read, legibility wins and the exception is explained in a comment
   (`test_reformatting_keeps_fingerprint`).
 - Test data is written out in the test where it fits, so the reader does not have to open a fixture file to understand
   the case.
-- Each test's docstring links the item it tests.
+- Each test's docstring links the requirement it tests.
 
 ## Tooling {#tooling}
 

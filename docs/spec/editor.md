@@ -3,8 +3,8 @@
 ### Language server {#REQ-EDT-001}
 
 Cairn's language server makes links clickable, shows a link's target on hover, reports broken and suspect links as
-diagnostics, shows the items and tests linked to each anchor above it, goes to a link's target, lists everything that
-links to a node, and offers clearing a suspect link as a code action.
+diagnostics, shows the requirements and tests linked to each anchor above it, goes to a link's target, lists everything
+that links to a node, and offers clearing a suspect link as a code action.
 
 ### VS Code client {#REQ-EDT-002}
 
@@ -18,8 +18,8 @@ reason, and records an accept or reject verdict.
 
 ### MkDocs plugin {#REQ-EDT-004}
 
-Cairn's MkDocs plugin renders links, field lines and notes as [[REQ-ITM-009]] describes, and lists under each item and
-doc section the code and tests linked to it, with their status.
+Cairn's MkDocs plugin renders links, field lines and notes as [[REQ-FMT-009]] describes, and lists under each
+requirement and doc section the code and tests linked to it, with their status.
 
 ### Region markers without typing `§` {#REQ-EDT-005}
 

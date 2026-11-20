@@ -1,15 +1,15 @@
 # Spec
 
-What cairn must do, as a list of items. Each item is a heading with an ID and a statement. The reasons are not here;
-they are in [[decisions]] and, as the project grows, in design docs that `explains:` link to the items.
+What cairn must do, as a list of requirements. Each requirement is a heading with an ID and a statement. The reasons are
+not here; they are in [[decisions]] and, as the project grows, in design docs that `explains:` link to the requirements.
 
-Items are grouped by area:
+Requirements are grouped by area:
 
 | Page | Area | IDs |
 |---|---|---|
 | [[spec/use]] | What cairn is for, and what its outputs are not | `REQ-USE` |
-| [[spec/sources]] | Where items come from | `REQ-SRC` |
-| [[spec/format]] | How items and doc sections are written | `REQ-ITM` |
+| [[spec/sources]] | Where requirements come from | `REQ-SRC` |
+| [[spec/format]] | How requirements and doc sections are written | `REQ-FMT` |
 | [[spec/links]] | Link syntax, node IDs, relations, checking | `REQ-LNK` |
 | [[spec/anchors]] | Where links attach in code | `REQ-ANC` |
 | [[spec/tracking]] | Fingerprints, the lock file, rules, link-set events, clearance | `REQ-FP`, `REQ-LCK`, `REQ-RUL`, `REQ-LST`, `REQ-CLR` |
@@ -17,7 +17,8 @@ Items are grouped by area:
 | [[spec/evals]] | Measuring the query layer | `REQ-EVL` |
 | [[spec/editor]] | The language server, the editor client and the docs site | `REQ-EDT` |
 
-Which slice builds which items is in [[plan]].
+Which slice builds which requirements is in [[plan]].
 
-Changing an item is an intent change: it is flagged to the owner first and recorded on the branch's change page. Item
-IDs are never reused; an item that is withdrawn keeps its heading with the statement "Withdrawn." and a note saying why.
+Changing a requirement is an intent change: it is flagged to the owner first and recorded on the branch's change page.
+Requirement IDs are never reused; a requirement that is withdrawn keeps its heading with the statement "Withdrawn." and
+a note saying why.

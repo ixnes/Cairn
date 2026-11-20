@@ -1,13 +1,13 @@
 # cairn
 
-Cairn links requirement items, documentation, code and tests in a repository. It reports links that may no longer hold,
+Cairn links requirements, documentation, code and tests in a repository. It reports links that may no longer hold,
 so docs cannot silently drift from code, and it lets coding agents follow the links to the intent behind the code
 instead of grepping and reading unrelated files.
 
 It is a development aid: its outputs are records of developer review, not quality records
 ([docs/spec/use.md](docs/spec/use.md)).
 
-**Status:** slice 0. The spec and design are written; nothing is implemented yet. See [docs/plan.md](docs/plan.md).
+**Status:** slice 1. `cairn check` and `cairn show` work for Markdown and Python. See [docs/plan.md](docs/plan.md).
 
 ## Where to start
 
@@ -21,4 +21,6 @@ It is a development aid: its outputs are records of developer review, not qualit
 ```
 uv sync
 uv run pytest
+uv run cairn check
+uv run cairn show REQ-LNK-001
 ```

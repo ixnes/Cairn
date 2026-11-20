@@ -2,10 +2,10 @@
 
 ## Fingerprints
 
-### Item fingerprint {#REQ-FP-001}
+### Requirement fingerprint {#REQ-FP-001}
 
-An item's fingerprint is a hash of its statement with whitespace normalized. The title, fields and notes are not part
-of it.
+A requirement's fingerprint is a hash of its statement with whitespace normalized. The title, fields and notes are not
+part of it.
 
 ### Doc section fingerprint {#REQ-FP-002}
 
@@ -42,8 +42,8 @@ For every fingerprint recorded in `cairn.lock`, the normalized text it was compu
 
 ### Rules are a table {#REQ-RUL-001}
 
-What happens when a watched end of a tracked link changes is decided by a table of rules. Each rule names a relation, the
-end it watches (`upstream`, `downstream` or `both`) and a level (`suspect`, `warn` or `none`). Cairn ships default
+What happens when a watched end of a tracked link changes is decided by a table of rules. Each rule names a relation,
+the end it watches (`upstream`, `downstream` or `both`) and a level (`suspect`, `warn` or `none`). Cairn ships default
 rules, and `cairn.toml` can replace any of them.
 
 ### Upstream and downstream {#REQ-RUL-002}
@@ -52,11 +52,11 @@ The upstream end of a tracked link is the intent side:
 
 | Relation | Upstream | Downstream |
 |---|---|---|
-| `implements` | the item | the code |
-| `tests` | the item | the test |
-| `refines` | the refined item | the refining item |
+| `implements` | the requirement | the code |
+| `tests` | the requirement | the test |
+| `refines` | the refined requirement | the refining requirement |
 | `explains`, between a doc section and code | the doc section | the code |
-| `explains`, between a doc section and an item | the item | the doc section |
+| `explains`, between a doc section and a requirement | the requirement | the doc section |
 
 ### Default rules {#REQ-RUL-003}
 

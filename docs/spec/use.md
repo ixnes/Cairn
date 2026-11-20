@@ -2,7 +2,7 @@
 
 ### What cairn is {#REQ-USE-001}
 
-Cairn is a development aid. It links requirement items, documentation, code and tests in a repository, reports links
+Cairn is a development aid. It links requirements, documentation, code and tests in a repository, reports links
 that may no longer hold, and answers questions about the links for people and coding agents.
 
 ### What cairn's outputs are not {#REQ-USE-002}
@@ -10,7 +10,7 @@ that may no longer hold, and answers questions about the links for people and co
 Cairn's outputs (the lock file, clearances, review records, reports and query results) are records of developer review.
 They are not quality records, and they do not replace code review, design verification or any other quality process.
 
-Note: Changing this item changes what cairn is for. It is an intent change and must be decided on purpose.
+Note: Changing this requirement changes what cairn is for. It is an intent change and must be decided on purpose.
 
 ### Portable across repositories {#REQ-USE-003}
 

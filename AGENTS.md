@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Cairn links requirement items, docs, code and tests in a repository, and tells people and coding agents when a link may
+Cairn links requirements, docs, code and tests in a repository, and tells people and coding agents when a link may
 no longer hold. This file is for coding agents; read it first.
 
 ## Environment
@@ -11,7 +11,7 @@ no longer hold. This file is for coding agents; read it first.
 
 ## Read before changing anything
 
-1. [[spec/index]] (`docs/spec/`): what cairn must do, as items with IDs.
+1. [[spec/index]] (`docs/spec/`): what cairn must do, as requirements with IDs.
 2. [[decisions]]: why it is that way, including what was rejected.
 3. [[architecture]]: the parts and how they talk.
 4. [[plan]]: which slice is being built and what is out of scope for it.
@@ -19,11 +19,11 @@ no longer hold. This file is for coding agents; read it first.
 
 ## Rules
 
-1. **The spec is the intent.** Build to it. Code that disagrees with an item is a bug in one of the two, and you do not
-   settle it silently.
-2. **Intent changes are the owner's decision.** Adding, changing or withdrawing a spec item, changing a decision, or
+1. **The spec is the intent.** Build to it. Code that disagrees with a requirement is a bug in one of the two, and you
+   do not settle it silently.
+2. **Intent changes are the owner's decision.** Adding, changing or withdrawing a requirement, changing a decision, or
    relying on an assumption the docs do not state, is flagged to the owner before you do it, or in your reply if you
-   could not ask. Never fold it into a larger change unmarked. Agents may propose items; the owner accepts them.
+   could not ask. Never fold it into a larger change unmarked. Agents may propose requirements; the owner accepts them.
 3. **Legible code is second only to the spec.** When a choice is between code that is shorter, cleverer, more
    general or faster (without a measured need) and code that is easier to read, choose easier to read. See [[style]].
 4. **Docs change in the same commit as the behavior.** Docstrings, spec links and docs are updated with the code, not
@@ -35,11 +35,14 @@ no longer hold. This file is for coding agents; read it first.
 
 ## Conventions
 
-- Links are `[[target]]`: an item ID (`[[REQ-LNK-001]]`), a code node (`[[src/cairn/graph.py::Graph]]`) or a doc page or
-  section (`[[decisions#rules]]`). See [[spec/links]].
-- Code links to the items it implements in its docstrings; tests link to the items they test in their docstrings.
+- Links are `[[target]]`: a requirement ID (`[[REQ-LNK-001]]`), a code node (`[[src/cairn/graph.py::Graph]]`) or a doc
+  page or section (`[[decisions#rules]]`). See [[spec/links]].
+- Code links to the requirements it implements in its docstrings; tests link to the requirements they test in their
+  docstrings.
 - Public modules, classes and functions have Google-style docstrings that say what they do, their arguments, what they
   raise and any side effect.
 - Use the plain vocabulary of [[REQ-USE-005]]: *review*, not *approval*; *link graph*, not *traceability*; `tests`, not
   *verifies*.
-- Until slice 1 is built, links are not checked by a tool. Check the ones you write by hand.
+- Run `uv run cairn check` before committing; it must report no errors. Run `uv run cairn show <id>` to see a node and
+  its links.
+- Before committing, also run `uv run ruff format`, `uv run ruff check`, `uv run mypy` and `uv run pytest`.

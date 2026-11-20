@@ -40,9 +40,9 @@ result may be stale.
 
 ### brief {#REQ-QRY-008}
 
-`brief` takes an ID or a `file:line` range and returns what governs it: the items it is linked to, with their
-statements, the items those refine, the doc sections that explain them, the tests linked to them with their last known
-result, and any open suspects or warnings.
+`brief` takes an ID or a `file:line` range and returns what governs it: the requirements it is linked to, with their
+statements, the requirements those refine, the doc sections that explain them, the tests linked to them with their last
+known result, and any open suspects or warnings.
 
 ### links {#REQ-QRY-009}
 
@@ -51,7 +51,7 @@ by relation and direction and followed to a given depth.
 
 ### find {#REQ-QRY-010}
 
-`find` searches item statements, headings and code node names, and returns matching IDs with a short excerpt.
+`find` searches requirement statements, headings and code node names, and returns matching IDs with a short excerpt.
 
 ### impact uses the rules {#REQ-QRY-011}
 

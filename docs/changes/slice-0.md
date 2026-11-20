@@ -20,7 +20,7 @@ and were not discussed:
    be written from either end (`Design:` in code, `explains:` in a doc), so a rule keyed on where the link was written
    would behave differently for the same link. Which end is upstream is fixed by the kinds of node it joins. For
    `explains`: a doc section is upstream of code, and an item is upstream of the doc section that explains it.
-2. **`explains:` is a doc section field, not an item field** ([[REQ-ITM-002]], [[REQ-ITM-008]]). The first draft put
+2. **`explains:` is a doc section field, not an item field** ([[REQ-FMT-002]], [[REQ-FMT-008]]). The first draft put
    `explains: [[decisions#…]]` on spec items, which reads backwards: the decision explains the item. The links were
    moved to the decision headings.
 3. **Regions are marked with `§` comments** ([[REQ-ANC-003]]), in any language.
@@ -60,6 +60,10 @@ and were not discussed:
     regions, in the breadth slice.
 18. **Snapshot walkthrough before slice 2** (owner's request; [[plan#before-slice-2]]). The owner has not yet gone
     through the snapshot design, so the plan stops for it before suspects code is written.
+19. **No external corpora** (owner's decision; [[decisions#evals]], [[plan#evals]]). Reverses 13 and the corpus
+    list in 14: `evals/corpora.toml` is removed. Projects that do not use cairn would have to be linked by us first,
+    which measures our linking more than cairn. The eval will run on cairn's own repository once it has some size;
+    external corpora wait until cairn is adopted in a project.
 
 ## Changes
 
@@ -67,7 +71,6 @@ and were not discussed:
   implemented), `.gitignore`.
 - Docs: [[decisions]], [[spec/index]] and nine spec pages, [[architecture]], [[plan]], [[style]], this page.
 - Config: `cairn.toml` with one editable source, `spec`.
-- Evals: `evals/corpora.toml`, the candidate corpus list (the eval itself is deferred).
 - `AGENTS.md`, `README.md`.
 
 ## Verification

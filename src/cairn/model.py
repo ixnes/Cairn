@@ -1,0 +1,173 @@
+"""The data types that pass between cairn's modules.
+
+Every reader produces these types, and the link graph is built from them. They are plain frozen dataclasses so that a
+reader can tell what a value holds without running the code.
+
+Implements [[REQ-LNK-002]] and [[REQ-LNK-005]] (the kinds of node and the tracked relations).
+Design: [[architecture#concepts]]
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+
+class NodeKind(StrEnum):
+    """What kind of thing a node is."""
+
+    REQUIREMENT = "requirement"
+    """A requirement: a heading with an ID in a source file."""
+
+    PAGE = "page"
+    """A Markdown page under the docs root."""
+
+    SECTION = "section"
+    """A heading in a docs page that is not a requirement."""
+
+    MODULE = "module"
+    """A whole code file."""
+
+    SYMBOL = "symbol"
+    """A class, function or method."""
+
+
+class Relation(StrEnum):
+    """The relation of a tracked link. A link without one is a reference."""
+
+    IMPLEMENTS = "implements"
+    TESTS = "tests"
+    REFINES = "refines"
+    EXPLAINS = "explains"
+
+
+class LinkContext(StrEnum):
+    """Where a link was written, which decides the relation it is given when none is written explicitly."""
+
+    PROSE = "prose"
+    """Ordinary Markdown text."""
+
+    REFINES_FIELD = "refines field"
+    """A `refines:` field line under a heading."""
+
+    EXPLAINS_FIELD = "explains field"
+    """An `explains:` field line under a heading."""
+
+    OTHER_FIELD = "other field"
+    """Any other field line."""
+
+    CODE_ANCHOR = "code anchor"
+    """A docstring or comment attached to a code anchor."""
+
+    DESIGN_LINE = "design line"
+    """A `Design:` line in a module docstring."""
+
+
+class Severity(StrEnum):
+    """How serious a finding is. Errors make `cairn check` fail; warnings do not."""
+
+    ERROR = "error"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True)
+class Location:
+    """A place in the repository: a file path relative to the repository root, with `/` separators, and a line.
+
+    Line numbers start at 1.
+    """
+
+    path: str
+    line: int
+
+    def __str__(self) -> str:
+        return f"{self.path}:{self.line}"
+
+
+@dataclass(frozen=True)
+class Field:
+    """A `key: value` field line under a heading."""
+
+    key: str
+    value: str
+    location: Location
+
+
+@dataclass(frozen=True)
+class Node:
+    """Anything a link can point at.
+
+    Attributes:
+        id: The node's ID, as a link would write it.
+        kind: What kind of node it is.
+        location: Where the node starts.
+        end_line: The last line that belongs to the node.
+        title: The heading text of a requirement, page or section, or the name of a code node.
+        text: The statement of a requirement, the body of a section, or the docstring of a code node.
+        notes: The notes of a requirement.
+        fields: The field lines under a heading.
+        is_test: Whether a code node is a test.
+        source_id: The source a requirement belongs to.
+    """
+
+    id: str
+    kind: NodeKind
+    location: Location
+    end_line: int
+    title: str = ""
+    text: str = ""
+    notes: str = ""
+    fields: tuple[Field, ...] = ()
+    is_test: bool = False
+    source_id: str | None = None
+
+
+@dataclass(frozen=True)
+class WrittenLink:
+    """A link as it was written, before its target is resolved.
+
+    Attributes:
+        target: The text between the brackets.
+        explicit_relation: The relation written after the link as `{relation}`, if any.
+        origin: The ID of the node the link is written in, or None when the file it is in is not a node.
+        location: Where the link is written.
+        context: Where the link is written, for inferring its relation.
+    """
+
+    target: str
+    explicit_relation: str | None
+    origin: str | None
+    location: Location
+    context: LinkContext
+
+
+@dataclass(frozen=True)
+class Finding:
+    """Something `cairn check` reports."""
+
+    severity: Severity
+    message: str
+    location: Location | None = None
+
+    def __str__(self) -> str:
+        where = f"{self.location}: " if self.location else ""
+        return f"{where}{self.severity.value}: {self.message}"
+
+
+@dataclass
+class ParsedFile:
+    """What a reader found in one file.
+
+    Attributes:
+        nodes: The nodes the file defines.
+        links: The links written in the file.
+        findings: Problems found while reading it.
+        page_id: The ID of the page, for a Markdown file under the docs root.
+        anchors: For a page, each heading anchor and the ID of the node it belongs to.
+    """
+
+    nodes: list[Node] = field(default_factory=list)
+    links: list[WrittenLink] = field(default_factory=list)
+    findings: list[Finding] = field(default_factory=list)
+    page_id: str | None = None
+    anchors: dict[str, str] = field(default_factory=dict)

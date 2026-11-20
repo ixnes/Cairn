@@ -1,0 +1,49 @@
+"""Finding `[[links]]` in a line of text.
+
+Markdown, docstrings and comments all use the same link syntax, so every reader finds links with this module.
+
+Implements [[REQ-LNK-001]] and [[REQ-LNK-011]].
+Design: [[decisions#links]]
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+# `[[target]]`, optionally followed directly by `{relation}`.
+LINK_PATTERN = re.compile(r"\[\[([^\[\]\n]+?)\]\](?:\{([^{}\n]*)\})?")
+
+# An inline code span: a run of backticks, the code, and the same run of backticks.
+CODE_SPAN_PATTERN = re.compile(r"(`+)(.+?)\1")
+
+
+@dataclass(frozen=True)
+class FoundLink:
+    """A link found in a line.
+
+    Attributes:
+        target: The text between the brackets, without surrounding spaces.
+        explicit_relation: The text inside `{...}` after the link, or None if there is none.
+    """
+
+    target: str
+    explicit_relation: str | None
+
+
+def find_links(line: str) -> list[FoundLink]:
+    """Return the links in one line of text, ignoring any inside inline code spans."""
+    text = blank_code_spans(line)
+    found = []
+    for match in LINK_PATTERN.finditer(text):
+        target = match.group(1).strip()
+        explicit_relation = match.group(2)
+        if explicit_relation is not None:
+            explicit_relation = explicit_relation.strip()
+        found.append(FoundLink(target=target, explicit_relation=explicit_relation))
+    return found
+
+
+def blank_code_spans(line: str) -> str:
+    """Return the line with every inline code span replaced by spaces of the same length."""
+    return CODE_SPAN_PATTERN.sub(lambda match: " " * len(match.group(0)), line)
