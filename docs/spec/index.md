@@ -7,7 +7,7 @@ Requirements are grouped by area:
 
 | Page | Area | IDs |
 |---|---|---|
-| [[spec/use]] | What cairn is for, and what its outputs are not | `REQ-USE` |
+| [[spec/use]] | Cairn tracking itself, and its vocabulary; what cairn is for is in [[approach#principles]] | `REQ-USE` |
 | [[spec/sources]] | Where requirements come from | `REQ-SRC` |
 | [[spec/format]] | How requirements and doc sections are written | `REQ-FMT` |
 | [[spec/links]] | Link syntax, node IDs, relations, checking | `REQ-LNK` |

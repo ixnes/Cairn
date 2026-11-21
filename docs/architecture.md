@@ -1,7 +1,7 @@
 # Architecture
 
-What cairn is made of and how the parts talk. The goals are in [[spec/use]]; the reasons for the shape are in
-[[decisions]]. Nothing below is built yet; [[plan]] says when each part arrives.
+What cairn is made of and how the parts talk. Why cairn exists is in [[approach]]; the goals are in [[spec/use]]; the
+reasons for the shape are in [[decisions]]. Nothing below is built yet; [[plan]] says when each part arrives.
 
 ## Concepts {#concepts}
 explains: [[REQ-LNK-002]], [[REQ-LNK-005]], [[REQ-ANC-001]]

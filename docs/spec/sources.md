@@ -30,3 +30,10 @@ A source can require that each of its requirements has a link of a given relatio
 source. Cairn reports each requirement that lacks it.
 
 Note: Example: every requirement in `dev` refines a requirement in `srs`.
+
+### Foreign sources {#REQ-SRC-006}
+
+A source can be declared foreign. A foreign source holds requirements of another component, copied into the repository
+at a recorded revision, for reference. It is read-only. Nothing in the repository implements, tests or refines a
+foreign requirement: such a link to one is an error. A requirement of the repository depends on a foreign requirement
+through `relies-on` ([[REQ-LNK-012]]). Foreign requirements are never reported as gaps ([[REQ-QRY-017]]).

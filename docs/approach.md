@@ -1,0 +1,133 @@
+# Approach
+
+Why cairn exists and how it expects to be used. Read this first; [[architecture]] says how it is built and
+[[spec/index]] says what it must do.
+
+## The problem: context lost to delegation {#problem}
+
+Writing code yourself leaves you with context nobody wrote down: what the code is for, why it is shaped the way it is,
+which cases you thought through, where to look when it breaks, and a feel for whether it still does what you meant.
+When a coding agent writes the code, you do not get that context, and reading the code afterwards rebuilds only part of
+it, slowly.
+
+Cairn's approach is a way to make up for that loss. Each piece of an author's unwritten context gets something written
+in its place, the pieces are linked, and cairn tells you when a link may no longer hold. The written intent then
+organizes the review of the code; it does not replace it. The tool supports the approach; the approach is the point.
+See [[decisions#approach]].
+
+## What stands in for the author's context {#stand-ins}
+
+| What writing the code gave you | What stands in for it |
+|---|---|
+| What it is for, and what it must never be | Principles ([[#principles]]) |
+| What it is supposed to do | Requirements ([[spec/index]]) |
+| Why it is shaped this way, and what was tried and dropped | Decisions, with their reversals ([[decisions]]) |
+| The cases you thought through | The claims of the tests ([[#tests]]) |
+| Where to look when something breaks | The link graph |
+| Knowing that it still matches what you meant | Suspect links and the review of their clearances |
+| What changed while you were not watching | Change pages and their intent changes (`docs/changes/`) |
+| Confidence that the whole thing works | End-to-end tests |
+| Knowing what you did not test | Declared limits (`tested-by:`) and reported gaps ([[#limits]]) |
+
+## Review is organized by intent {#review-intent}
+
+The person steering the work still reviews the code. They have to be able to explain it, to find cases nobody covered,
+to catch an agent building a second mechanism beside one that already exists, and to push back on how something was
+built even when it meets every requirement: engineering judgment is not all written down as requirements, and should
+not have to be.
+
+What changes is what gives the review its structure. Intent (requirements, decisions and the claims tests make) is the
+map; the code is read against it, arriving at each part through a link that says what it is for. A review moves back
+and forth between four questions:
+
+1. **What intent changed?** The change page's intent changes, new and changed principles, requirements and claims, and
+   suspect links.
+2. **Do the claims capture it?** Read the claims of the tests under each changed requirement. They should say exactly
+   how it behaves; a missing case is a missing sentence.
+3. **Does each test enforce its claim?** Read one test against its claim, and check it enforces nothing weaker.
+4. **Is the implementation acceptable?** Read the code that implements the changed intent. Can you explain it? Does it
+   reuse what exists? Is it robust? Which cases did the claims miss? A missed case becomes a new claim.
+
+The first two questions are plain language, and only the person steering the work can answer them. The last two are
+narrower and can be shared with another reviewer, an agent or tooling, but not handed off entirely.
+
+## Tests are the most detailed layer of intent {#tests}
+
+Tests are not only checks that the code works. A test's **claim**, written where the test's language puts a
+description (in Python, the first paragraph of the docstring), states one detail of required behavior, and the test
+enforces it. The claims under a requirement are the requirement at its highest level of detail, which gives a way to
+organize thinking about testing: tests are the lowest layer of the hierarchy of intent.
+
+```
+principle          intent no test can show       outputs are not quality records
+requirement        what must be true             cairn check reports links that cannot hold
+  refinement       a narrower requirement        (where there is one)
+    test claim     one case, exactly             a Design: line that links a requirement is an error
+      test body    the check that enforces it
+```
+
+Claims are not requirements: they have no IDs and nothing links to them except through their test. But they are
+reviewed as intent, so:
+
+- A claim is written in the project's vocabulary and makes sense without reading the test body.
+- A test makes one claim.
+- Changing what a test claims is an intent change, flagged like a change to a requirement. Making a failing test pass by
+  weakening its claim is the clearest case.
+- A test that links no requirement points at a missing requirement, or pins down behavior nobody decided on. The
+  second is allowed when it is meant, as an **internal** test marked with its reason; otherwise it is an error.
+
+End-to-end tests and unit tests differ in level of detail, not in kind. End-to-end claims are close to the requirement
+and in the user's words; unit claims pin down one part. End-to-end tests are now cheap to build and keep, so the top
+layer of claims can be executable too. Here, end-to-end means the outer boundary of this repository; testing that
+needs more than this repository is declared ([[#limits]]). How cairn's own tests are laid out is in [[testing]].
+
+## Principles {#principles}
+
+A **principle** is intent the owner holds about the software that no test can show: what it is for, what it must never
+be, how it should feel to use. Principles live in design docs, beside the explanation that gives them meaning, and are
+marked `kind: principle` ([[REQ-FMT-011]]). They are not tested and are never a gap. A principle does not
+have to be linked to anything; a requirement that exists to serve one says so with `refines`, and is reviewed when the
+principle changes. Changing a principle is an intent change. See [[decisions#principles]].
+
+Cairn's own principles follow. They will carry `kind: principle` once [[REQ-FMT-011]] is built.
+
+### What cairn is {#what-cairn-is}
+
+Cairn is a development aid. It links requirements, documentation, code and tests in a repository, reports links that
+may no longer hold, and answers questions about the links for people and coding agents.
+
+### Outputs are not quality records {#not-quality-records}
+
+Cairn's outputs (the lock file, clearances, review records, reports and query results) are records of developer review.
+They are not quality records, and they do not replace code review, design verification or any other quality process.
+
+### Portable across repositories {#portable}
+
+Cairn works in any git repository. It does not depend on the project's build system or documentation generator, and it
+supports a project's languages through language adapters.
+
+## Limits are declared, not hidden {#limits}
+
+A repository is not a complete, self-testing artifact. Some requirements can only be tested when the whole system is put
+together, some are checked by hand, and some are not tested at all. Each requirement says which: tests here link to it,
+or a `tested-by:` field says how it is tested otherwise. Requirements whose refinements are all tested or declared count
+too. A requirement that is none of these is a gap, and cairn reports it. Changing a declaration is an intent change,
+like changing a claim. See [[decisions#declared-limits]].
+
+## Beyond one repository {#beyond}
+
+Cairn does not assume how a project splits its repositories or organizes its requirements. Each repository's link graph
+stands on its own. When one component depends on how another behaves, the other's requirements are copied in as a
+pinned, foreign source, and a requirement here `relies-on` them; updating the pin is how a change crosses over, as
+suspect links to review. Several repositories open together can be navigated as one workspace, but each keeps its own
+reviews. This is the least tried part of the approach. See [[decisions#mechanisms]].
+
+## What cairn does about it {#cairn}
+
+- It checks that every link resolves and every relation can hold ([[spec/links]]).
+- It marks a link suspect when one end changes in a way that may break it, and keeps the review of each clearance
+  ([[spec/tracking]]).
+- It answers questions about the links for people and agents, so they follow links instead of searching
+  ([[spec/queries]]).
+- It shows each requirement with the claims of the tests linked to it ([[REQ-QRY-016]]).
+- It reports requirements that are neither tested nor declared ([[REQ-QRY-017]]).

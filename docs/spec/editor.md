@@ -28,3 +28,9 @@ each insert a start marker with a title placeholder and a matching end marker in
 selection if there is one.
 
 Note: `§` is on few keyboards.
+
+### Several repositories in one workspace {#REQ-EDT-006}
+
+When several repositories that use cairn are open in one editor workspace, each is checked against its own config, lock
+file and reviews, and a link to a foreign requirement ([[REQ-SRC-006]]) can be followed to the original when the
+repository it was copied from is open.

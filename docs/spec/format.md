@@ -9,9 +9,9 @@ of the heading line. The text before the ID is the requirement's title.
 
 ### Field lines {#REQ-FMT-002}
 
-Lines of the form `key: value` directly under a heading, up to the first blank line, are fields. The known keys on an
-requirement are `refines`, `revision` and `tags`. Cairn keeps unknown keys, shows them, and warns that they have no
-effect.
+Lines of the form `key: value` directly under a heading, up to the first blank line, are fields. The known keys on a
+requirement are `refines`, `relies-on`, `revision`, `tags` and `tested-by`. Cairn keeps unknown keys, shows them, and
+warns that they have no effect.
 
 ### The statement {#REQ-FMT-003}
 
@@ -32,6 +32,13 @@ A heading without an explicit ID in a source file groups the requirements under 
 A requirement heading nested under another requirement is its own node. The parent's statement does not include it, and
 nesting does not create a link between them.
 
+### Declared testing {#REQ-FMT-010}
+
+A requirement can have a `tested-by:` field that says how it is tested other than by tests in this repository: a
+link, a URL or a sentence, for example `tested-by: by hand: [[procedures/alarm-audibility]]` or
+`tested-by: not tested: needs hardware we do not have`. Links in it are checked as references. A requirement can have
+both linked tests and a `tested-by:` field.
+
 ## Doc sections
 
 ### Every other heading is a doc section {#REQ-FMT-007}
@@ -43,7 +50,13 @@ of the same or a higher level, without its field lines.
 ### Doc sections use the same fields {#REQ-FMT-008}
 
 Field lines under a doc section heading follow [[REQ-FMT-002]], except that the known keys on a doc section are
-`explains` and `tags`. `explains:` lists the requirements, doc sections or code that the section explains.
+`explains`, `kind` and `tags`. `explains:` lists the requirements, doc sections or code that the section explains.
+
+### Principles {#REQ-FMT-011}
+
+A doc section with the field `kind: principle` is a principle: intent the owner holds that no test can show. A
+principle needs no links. Nothing implements or tests a principle, and it is never reported as a gap
+([[REQ-QRY-017]]).
 
 ## Rendering
 

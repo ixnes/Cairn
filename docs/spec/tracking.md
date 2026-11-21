@@ -5,7 +5,7 @@
 ### Requirement fingerprint {#REQ-FP-001}
 
 A requirement's fingerprint is a hash of its statement with whitespace normalized. The title, fields and notes are not
-part of it.
+part of it, except the `tested-by:` field ([[REQ-FP-005]]).
 
 ### Doc section fingerprint {#REQ-FP-002}
 
@@ -20,6 +20,11 @@ part of it.
 refines: [[REQ-FP-003]]
 
 Reformatting code, or adding, removing or editing a comment (links included), leaves its fingerprint unchanged.
+
+### Declared testing is fingerprinted {#REQ-FP-005}
+
+A requirement's fingerprint also covers its `tested-by:` field ([[REQ-FMT-010]]), so adding, changing or removing the
+declaration makes the requirement's links suspect.
 
 ## The lock file
 
@@ -38,6 +43,11 @@ time, so that unrelated changes do not touch the same lines.
 For every fingerprint recorded in `cairn.lock`, the normalized text it was computed from is kept in
 `.cairn/snapshots/`, named by the fingerprint, and committed.
 
+### Principles are recorded {#REQ-LCK-004}
+
+`cairn.lock` records the fingerprint of every principle ([[REQ-FMT-011]]), whether or not anything links to it. A
+principle whose fingerprint differs from the recorded one is reported by `status` as changed until it is reviewed.
+
 ## Rules
 
 ### Rules are a table {#REQ-RUL-001}
@@ -54,7 +64,8 @@ The upstream end of a tracked link is the intent side:
 |---|---|---|
 | `implements` | the requirement | the code |
 | `tests` | the requirement | the test |
-| `refines` | the refined requirement | the refining requirement |
+| `refines` | the refined requirement or principle | the refining requirement |
+| `relies-on` | the foreign requirement | the relying requirement |
 | `explains`, between a doc section and code | the doc section | the code |
 | `explains`, between a doc section and a requirement | the requirement | the doc section |
 
@@ -67,6 +78,7 @@ The upstream end of a tracked link is the intent side:
 | `tests` | both | `suspect` |
 | `refines` | upstream | `suspect` |
 | `explains` | upstream | `suspect` |
+| `relies-on` | upstream | `suspect` |
 
 ### One hop {#REQ-RUL-004}
 

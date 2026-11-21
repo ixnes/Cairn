@@ -11,10 +11,12 @@ It is a development aid: its outputs are records of developer review, not qualit
 
 ## Where to start
 
+- [docs/approach.md](docs/approach.md): why cairn exists, and how written intent organizes review
 - [docs/spec/index.md](docs/spec/index.md): what cairn does
 - [docs/decisions.md](docs/decisions.md): why
 - [docs/architecture.md](docs/architecture.md): the parts
 - [docs/plan.md](docs/plan.md): the build order
+- [docs/testing.md](docs/testing.md): how the tests are written and reviewed
 
 ## Development
 

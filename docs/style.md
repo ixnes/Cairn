@@ -54,11 +54,16 @@ code harder to read, legibility wins and the exception is explained in a comment
 
 ## Tests {#tests}
 
-- A test reads as a short story: set up, act, check. One behavior per test, named for that behavior
-  (`test_reformatting_keeps_fingerprint`).
+Tests are the most detailed layer of intent ([[decisions#tests-as-intent]]); [[testing]] says how they are laid out.
+
+- **A test's docstring starts with its claim**, in a paragraph of its own: one detail of required behavior, in the
+  project's vocabulary, so that it makes sense without the test body. After a blank line, it links the requirements
+  it tests, or, for a test no requirement asks for, says `Internal:` and why. See [[testing#claims]].
+- **One claim per test**, and the test's name says the same thing as the claim (`test_reformatting_keeps_fingerprint`).
+  A test that checks several behaviors is split.
+- A test reads as a short story: set up, act, check.
 - Test data is written out in the test where it fits, so the reader does not have to open a fixture file to understand
   the case.
-- Each test's docstring links the requirement it tests.
 
 ## Tooling {#tooling}
 

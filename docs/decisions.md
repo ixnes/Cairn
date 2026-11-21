@@ -320,3 +320,107 @@ Code that is easy to read is the second priority, after fulfilling the spec and 
 generality and unmeasured performance. Cairn exists to lower the cost of reading and reviewing code, much of it written
 by agents; its own code has to meet the bar it sets for others. The rules that follow from this are in [[style]].
 Decided by the owner before any code was written, so it shapes slice 1 from the first line.
+
+## 24. Review is organized by intent {#approach}
+
+Cairn exists to make up for the context a person loses when a coding agent writes the code instead of them: what the
+code is for, why it is shaped as it is, which cases were thought through, and whether it still matches what they meant.
+Each of these gets something written in its place (requirements, decisions, test claims, links, suspects, change
+pages). That written intent organizes the review: the person steering the work starts from what intent changed, checks
+that the claims capture it, and reads the code against it through the links. This extends [[#problem]], which names the
+cold reader in general; the person who delegated the writing is the reader cairn is built around. The whole stance is
+in [[approach]].
+
+Rejected: reviewing intent *instead of* code. The reviewer still has to be able to explain the code, find cases nobody
+covered, catch a second mechanism built beside an existing one, and disagree with how something was built when it meets
+every requirement. Engineering judgment is not all written down as requirements.
+
+Decided by the owner during slice 1, while looking for a way to see the testing strategy as a whole: the tool supports
+the approach, and the approach is the point.
+
+## 25. Tests are the most detailed layer of intent {#tests-as-intent}
+explains: [[REQ-QRY-016]], [[REQ-QRY-018]]
+
+A test's claim (in Python, the first paragraph of its docstring) states one detail of required behavior. The claims
+under a requirement are that requirement at its highest level of detail, so they are reviewed as intent: one claim per
+test, written so it makes sense without the test body, and changing a claim is an intent change. Claims do not become
+requirements: they get no IDs, and refinement stays a relation between requirements ([[#sources]]).
+
+Rejected: treating tests only as checks of the code. Reviewers then have to read test code to learn what behavior is
+required, which is the barrier this decision removes. Also rejected for now: giving claims IDs of their own, which would
+duplicate each test's name and make every claim a link to maintain.
+
+End-to-end and unit tests differ in level of detail, not in kind. See [[approach#tests]] and, for cairn's own tests,
+[[testing]].
+
+A test that links no requirement either points at a missing requirement or pins down behavior nobody decided on. Some
+tests of that second kind are wanted, such as a unit test of a helper no requirement mentions, so they are allowed, but
+only on purpose: such a test is marked **internal**, with a reason, and a test that is neither linked nor marked is an
+error ([[REQ-LNK-014]]). Turning a test that linked a requirement into an internal one removes a claim from under that
+requirement, so it is an intent change.
+
+## 26. Cairn offers mechanisms, not a structure {#mechanisms}
+explains: [[REQ-SRC-006]], [[REQ-LNK-012]], [[REQ-EDT-006]]
+
+Cairn assumes nothing about how a project organizes its requirements, splits its repositories or tests its system. A
+system repository with the system requirements and the full end-to-end setup is one good way to work, and nothing in
+cairn requires it. What cairn provides are mechanisms that work with any of these:
+
+- **Each repository's link graph is complete on its own.** Its links resolve within it, and its lock file and reviews
+  are its own.
+- **Other repositories' requirements arrive pinned.** A repository that needs to know how another component behaves,
+  such as two services agreeing on the format at their boundary, copies the relevant requirements into a **foreign**
+  source at a recorded revision. Foreign requirements are reference only: nothing here implements or tests them. A
+  requirement of this repository says it depends on one with `relies-on`: it holds only if the other component
+  behaves as the foreign requirement says. Updating the pin is how a change crosses repositories: the requirements that
+  rely on what changed become suspect here, and someone reviews them.
+- **A workspace is for navigation.** When several cairn repositories are open together, links go across them, but each
+  is still checked against its own config, lock file and reviews.
+
+Rejected: live links into another repository (`[[other-repo:REQ-X]]`), which make checking depend on another
+repository's current state; and one link graph over a whole workspace with suspicion crossing repositories, which ties
+every repository's review to every other's and leaves unclear whose lock file records a review.
+
+**This is the least tried part of the design.** It was worked out in conversation, without a multi-repository project
+to test it on, and aims to be light and to constrain nothing. Expect it to change once it is used in earnest.
+
+## 27. Every requirement says how it is tested {#declared-limits}
+explains: [[REQ-FMT-010]], [[REQ-FP-005]], [[REQ-QRY-017]]
+
+A repository is not a complete, self-testing artifact. Some requirements can only be tested once the whole system is put
+together, some are checked by hand, and some are not tested at all. Cairn makes these limits explicit instead of leaving
+them to be discovered. A requirement is either tested by tests in this repository that link to it, or it carries a
+`tested-by:` field that says how it is tested otherwise: elsewhere (a link or a URL), by hand (a link to the procedure),
+or not at all (and why). A requirement whose refinements are all tested or declared counts as well, because some
+requirements can only be tested through their refinements, such as "every language adapter does X" with one tested
+refinement per language. A requirement that is none of these is a **gap**, and `status` reports it. Cairn cannot tell
+whether anything is tested enough; that is left to review.
+
+A declaration is honest about a limit; a gap is a limit nobody acknowledged. Because a declaration can also be used to
+silence a gap, adding or changing one is a change to the requirement, so an intent change, and the declaration is part
+of the requirement's fingerprint: changing it makes the requirement's links suspect.
+
+Cairn does not judge where or how the testing happens. A URL to another repository's suite, a manual protocol in a QMS
+and "not tested: needs hardware we do not have" are all valid declarations. Part of the same least-tried design as
+[[#mechanisms]].
+
+## 28. Principles: intent no test can show {#principles}
+explains: [[REQ-FMT-011]], [[REQ-LNK-013]], [[REQ-LCK-004]], [[REQ-QRY-019]]
+
+Some intent cannot be tested: what cairn is for ([[REQ-USE-001]]), that its outputs are not quality records
+([[REQ-USE-002]]). Kept as requirements, they could never be implemented or tested, and under [[REQ-QRY-017]] they
+would be gaps forever. But they are among the most important things the owner holds, and changing them must be
+deliberate. So they become **principles**: doc sections marked `kind: principle`, kept in design docs beside the
+explanation that gives them meaning.
+
+A principle is never tested and never a gap. Changing one is an intent change, cairn reports it until it is reviewed,
+and agents are shown principles before they work. A principle does not have to be linked to anything; some are broad
+ideas about how the software should work. A requirement that exists to serve a principle says so with `refines`, so
+that when the principle changes, the requirement is reviewed. This is the same direction as refinement between
+requirements: the principle is upstream.
+
+Principles are not decisions. The decisions page stays an informal record of why; a principle is standing intent and
+lives in a design doc. Cairn's own principles are in [[approach#principles]].
+
+Rejected: a `kind: goal` for requirements satisfied by refinement. It keeps untestable statements in the spec, where
+everything else can be tested, and makes every project sort its requirements that way.

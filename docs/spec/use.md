@@ -2,20 +2,21 @@
 
 ### What cairn is {#REQ-USE-001}
 
-Cairn is a development aid. It links requirements, documentation, code and tests in a repository, reports links
-that may no longer hold, and answers questions about the links for people and coding agents.
+Withdrawn.
+
+Note: No test can show it, so it is now the principle [[approach#what-cairn-is]] ([[decisions#principles]]).
 
 ### What cairn's outputs are not {#REQ-USE-002}
 
-Cairn's outputs (the lock file, clearances, review records, reports and query results) are records of developer review.
-They are not quality records, and they do not replace code review, design verification or any other quality process.
+Withdrawn.
 
-Note: Changing this requirement changes what cairn is for. It is an intent change and must be decided on purpose.
+Note: No test can show it, so it is now the principle [[approach#not-quality-records]] ([[decisions#principles]]).
 
 ### Portable across repositories {#REQ-USE-003}
 
-Cairn works in any git repository. It does not depend on the project's build system or documentation generator, and it
-supports a project's languages through language adapters.
+Withdrawn.
+
+Note: No test can show it, so it is now the principle [[approach#portable]] ([[decisions#principles]]).
 
 ### Cairn tracks itself {#REQ-USE-004}
 
@@ -27,3 +28,6 @@ Note: From slice 1 onward.
 
 Cairn's commands, output and docs use *review* rather than *approval*, *link graph* rather than *traceability*, and the
 relation name `tests` rather than *verifies*. Text from read-only sources keeps its own terms.
+
+Note: Once [[REQ-LNK-013]] is built, this requirement refines the principle [[approach#not-quality-records]], which it
+serves.

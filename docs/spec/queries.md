@@ -67,6 +67,31 @@ includes, for each, the rule that fired and the difference that caused it.
 
 `cairn guide` prints instructions for coding agents on using cairn, generated from the command registry.
 
+### A requirement is shown with its test claims {#REQ-QRY-016}
+
+Wherever cairn shows a requirement with the tests linked to it (`cairn show`, `brief`, the docs site and the editor), it
+shows each test's claim beside the test's ID. Where a test's claim is written is decided by its language adapter, as
+[[REQ-LNK-009]] decides what is a test. A linked test with no claim is shown as having none.
+
+### A Python test's claim is its docstring's first paragraph {#REQ-QRY-018}
+refines: [[REQ-QRY-016]]
+
+For Python, a test's claim is the first paragraph of its docstring: the text before the first blank line, with its
+line breaks joined by spaces. A test with no docstring has no claim.
+
+### Test gaps {#REQ-QRY-017}
+
+`status` lists every requirement that is not covered, except requirements of foreign sources. A requirement is
+covered when a test in the repository links to it, when it has a `tested-by:` field ([[REQ-FMT-010]]), or when it is
+refined by requirements that are all covered. Covered means there is something to review, not that the testing is
+enough; that stays the reviewer's call. Wherever cairn shows a requirement, it shows its `tested-by:`
+declaration if it has one.
+
+### Agents are shown principles {#REQ-QRY-019}
+
+`cairn guide` lists every principle with its text. `brief` includes the principles that the requirements it returns
+refine, directly or through the requirements they refine.
+
 ## Around the queries
 
 ### Query log {#REQ-QRY-014}

@@ -36,8 +36,8 @@ targets.
 
 ### Tracked relations {#REQ-LNK-005}
 
-A tracked link has one of four relations: `implements`, `tests`, `refines` or `explains`. Any other link is a
-reference.
+A tracked link has one of five relations: `implements`, `tests`, `refines`, `explains` or `relies-on`. Any other link is
+a reference.
 
 ### References are checked for existence only {#REQ-LNK-006}
 
@@ -72,3 +72,26 @@ with `test`, in files named `test_*.py` or `*_test.py`.
 
 A link between the same two nodes with the same relation, written in more than one place (for example `Design:` in the
 code and `explains:` in the doc), is one tracked link.
+
+### relies-on {#REQ-LNK-012}
+
+A requirement `relies-on` a foreign requirement ([[REQ-SRC-006]]) when it holds only if the other component behaves as
+the foreign requirement says. It is written as a `relies-on:` field on the requirement, and it is a tracked link
+whose upstream end is the foreign requirement. By default, a change to the foreign requirement makes the link suspect.
+
+### A requirement can refine a principle {#REQ-LNK-013}
+
+A requirement that exists to serve a principle ([[REQ-FMT-011]]) `refines` it. The principle is the link's upstream
+end, and by default a change to the principle makes the link suspect. A principle cannot refine anything.
+
+### Every test links a requirement or is marked internal {#REQ-LNK-014}
+
+A test must link at least one requirement, or be marked internal: a test of the code that no requirement asks for, kept
+on purpose. How a test is marked internal is decided by its language adapter, as [[REQ-LNK-009]] decides what is a
+test, and the mark carries a reason. `cairn check` reports an error for a test that does neither.
+
+### A Python test is marked internal in its docstring {#REQ-LNK-015}
+refines: [[REQ-LNK-014]]
+
+A Python test is marked internal by a paragraph of its docstring that starts with `Internal:` followed by the reason. A
+mark with no reason is an error.
