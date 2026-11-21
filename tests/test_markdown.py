@@ -4,7 +4,7 @@ from cairn.markdown import read_markdown, slugify
 from cairn.model import LinkContext, NodeKind
 from support import spec_config
 
-ITEMS_PAGE = """\
+REQUIREMENTS_PAGE = """\
 # Links
 
 ## Syntax
@@ -27,7 +27,7 @@ Child statement.
 
 def test_a_heading_with_an_id_in_a_source_is_a_requirement() -> None:
     """Tests [[REQ-FMT-001]]."""
-    parsed = read_markdown("docs/spec/links.md", ITEMS_PAGE, spec_config())
+    parsed = read_markdown("docs/spec/links.md", REQUIREMENTS_PAGE, spec_config())
 
     requirement = next(node for node in parsed.nodes if node.id == "REQ-LNK-001")
     assert requirement.kind is NodeKind.REQUIREMENT
@@ -37,7 +37,7 @@ def test_a_heading_with_an_id_in_a_source_is_a_requirement() -> None:
 
 def test_field_lines_are_read_up_to_the_first_blank_line() -> None:
     """Tests [[REQ-FMT-002]]."""
-    parsed = read_markdown("docs/spec/links.md", ITEMS_PAGE, spec_config())
+    parsed = read_markdown("docs/spec/links.md", REQUIREMENTS_PAGE, spec_config())
 
     requirement = next(node for node in parsed.nodes if node.id == "REQ-LNK-001")
     assert [(field.key, field.value) for field in requirement.fields] == [
@@ -48,7 +48,7 @@ def test_field_lines_are_read_up_to_the_first_blank_line() -> None:
 
 def test_the_statement_runs_from_the_fields_to_the_first_note() -> None:
     """Lists are part of the statement; the note is not. Tests [[REQ-FMT-003]] and [[REQ-FMT-004]]."""
-    parsed = read_markdown("docs/spec/links.md", ITEMS_PAGE, spec_config())
+    parsed = read_markdown("docs/spec/links.md", REQUIREMENTS_PAGE, spec_config())
 
     requirement = next(node for node in parsed.nodes if node.id == "REQ-LNK-001")
     assert requirement.text == "A link is `[[target]]`.\n\n- It works everywhere."
@@ -57,7 +57,7 @@ def test_the_statement_runs_from_the_fields_to_the_first_note() -> None:
 
 def test_a_heading_without_an_id_in_a_source_only_groups_requirements() -> None:
     """Tests [[REQ-FMT-005]]."""
-    parsed = read_markdown("docs/spec/links.md", ITEMS_PAGE, spec_config())
+    parsed = read_markdown("docs/spec/links.md", REQUIREMENTS_PAGE, spec_config())
 
     assert [node.id for node in parsed.nodes] == ["spec/links", "REQ-LNK-001", "REQ-LNK-002"]
 
@@ -124,3 +124,27 @@ def test_links_in_code_blocks_are_ignored() -> None:
     parsed = read_markdown("docs/page.md", page, spec_config())
 
     assert [link.target for link in parsed.links] == ["REQ-A-002"]
+
+
+def test_a_refines_or_explains_field_without_a_link_is_a_warning() -> None:
+    """Tests [[REQ-FMT-002]] and [[REQ-FMT-008]]."""
+    spec_page = "### Boundary {#REQ-ACC-002}\nrefines: REQ-ACC-001\n\nThe boundary passes.\n"
+    design_page = "## Tolerances {#tolerances}\nexplains: the tolerance rule\n\nBody.\n"
+
+    spec_findings = read_markdown("docs/spec/accuracy.md", spec_page, spec_config()).findings
+    design_findings = read_markdown("docs/design.md", design_page, spec_config()).findings
+
+    assert [str(finding) for finding in spec_findings + design_findings] == [
+        "docs/spec/accuracy.md:2: warning: field 'refines' has no [[link]] in it",
+        "docs/design.md:2: warning: field 'explains' has no [[link]] in it",
+    ]
+
+
+def test_a_link_before_the_first_heading_belongs_to_the_page() -> None:
+    """Tests [[REQ-FMT-007]]."""
+    page = "Intro: see [[REQ-ACC-001]].\n\n# Design\n\nBody.\n"
+
+    (link,) = read_markdown("docs/design.md", page, spec_config()).links
+
+    assert link.origin == "design"
+    assert link.context is LinkContext.PROSE

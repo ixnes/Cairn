@@ -1,10 +1,11 @@
 """Tests for reading `cairn.toml`."""
 
+import re
 from pathlib import Path
 
 import pytest
 
-from cairn.config import ConfigError, SourceMode, load_config
+from cairn.config import ConfigError, SourceMode, find_root, load_config
 
 
 def write_config(root: Path, text: str) -> None:
@@ -67,4 +68,65 @@ id_pattern = 'B-\\d+'
     )
 
     with pytest.raises(ConfigError, match="overlap"):
+        load_config(tmp_path)
+
+
+SOURCE = """
+[[source]]
+id = "spec"
+path = "spec"
+mode = "editable"
+id_pattern = 'R-\\d+'
+"""
+
+
+def test_the_root_is_the_nearest_folder_with_a_config(tmp_path: Path) -> None:
+    """Tests [[REQ-SRC-001]]."""
+    (tmp_path / "docs" / "spec").mkdir(parents=True)
+    write_config(tmp_path, "")
+
+    assert find_root(tmp_path / "docs" / "spec") == tmp_path
+
+
+def test_no_config_above_the_start_is_an_error(tmp_path: Path) -> None:
+    """Tests [[REQ-SRC-001]]."""
+    with pytest.raises(ConfigError, match="no cairn.toml found"):
+        find_root(tmp_path)
+    with pytest.raises(ConfigError, match="does not exist"):
+        load_config(tmp_path)
+
+
+def test_a_config_that_is_not_toml_is_an_error(tmp_path: Path) -> None:
+    """Tests [[REQ-SRC-001]]."""
+    write_config(tmp_path, "[[source]\n")
+
+    with pytest.raises(ConfigError, match="not valid TOML"):
+        load_config(tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        (('mode = "editable"\n', ""), "has no 'mode'"),
+        (("'R-\\d+'", "'R-('"), "invalid id_pattern"),
+        (('path = "spec"', 'path = "missing"'), "path 'missing', which does not exist"),
+    ],
+)
+def test_a_source_must_be_complete_and_valid(tmp_path: Path, change: tuple[str, str], expected: str) -> None:
+    """Every source has an id, a path that exists, a mode and a valid ID pattern. Tests [[REQ-SRC-001]]."""
+    (tmp_path / "spec").mkdir()
+    old, new = change
+    write_config(tmp_path, SOURCE.replace(old, new))
+
+    with pytest.raises(ConfigError, match=re.escape(expected)):
+        load_config(tmp_path)
+
+
+def test_two_sources_with_the_same_id_are_an_error(tmp_path: Path) -> None:
+    """Tests [[REQ-SRC-004]]."""
+    (tmp_path / "spec").mkdir()
+    (tmp_path / "more").mkdir()
+    write_config(tmp_path, SOURCE + SOURCE.replace('path = "spec"', 'path = "more"'))
+
+    with pytest.raises(ConfigError, match="more than one source has the id 'spec'"):
         load_config(tmp_path)

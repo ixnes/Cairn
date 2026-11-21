@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from cairn.cli import EXIT_OK, EXIT_PROBLEMS, main
+from cairn.cli import EXIT_CANNOT_RUN, EXIT_OK, EXIT_PROBLEMS, main
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,3 +64,46 @@ def test_cairn_passes_its_own_check(capsys: pytest.CaptureFixture[str]) -> None:
     output = capsys.readouterr().out
     assert exit_code == EXIT_OK, output
     assert "0 errors" in output
+
+
+def test_show_with_an_unknown_id_suggests_close_ones(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Tests [[REQ-LNK-004]]."""
+    make_repository(tmp_path, {"cairn.toml": CONFIG, "docs/spec/a.md": "### A {#REQ-A-001}\n\nDo the thing.\n"})
+
+    exit_code = main(["--root", str(tmp_path), "show", "REQ-A-01"])
+
+    assert exit_code == EXIT_PROBLEMS
+    assert "cairn: no node with ID 'REQ-A-01'; did you mean 'REQ-A-001'?" in capsys.readouterr().err
+
+
+def test_cairn_cannot_run_outside_a_git_repository(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Files are listed with git, so cairn exits with code 2 outside a repository (decision 1 of
+    [[changes/slice-1]])."""
+    (tmp_path / "docs" / "spec").mkdir(parents=True)
+    (tmp_path / "cairn.toml").write_text(CONFIG, encoding="utf-8")
+
+    exit_code = main(["--root", str(tmp_path), "check"])
+
+    assert exit_code == EXIT_CANNOT_RUN
+    assert "cairn: cannot list files in" in capsys.readouterr().err
+
+
+def test_cairn_cannot_run_without_a_config(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Tests [[REQ-SRC-001]]."""
+    exit_code = main(["--root", str(tmp_path), "check"])
+
+    assert exit_code == EXIT_CANNOT_RUN
+    assert "no cairn.toml found" in capsys.readouterr().err
+
+
+def test_a_file_that_is_not_utf8_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """The file is reported, and the rest of the repository is still checked."""
+    make_repository(tmp_path, {"cairn.toml": CONFIG, "docs/spec/a.md": "### A {#REQ-A-001}\n\nSee [[REQ-A-002]].\n"})
+    (tmp_path / "docs" / "latin1.md").write_bytes("Größe".encode("latin-1"))
+
+    exit_code = main(["--root", str(tmp_path), "check"])
+
+    output = capsys.readouterr().out
+    assert exit_code == EXIT_PROBLEMS
+    assert "docs/latin1.md:1: error: file is not valid UTF-8" in output
+    assert "docs/spec/a.md:3: error: link target 'REQ-A-002' does not exist" in output

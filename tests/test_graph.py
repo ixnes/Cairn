@@ -141,3 +141,65 @@ def test_an_id_used_twice_is_an_error() -> None:
     files["docs/spec/more.md"] = "### Again {#REQ-ACC-001}\n\nDuplicate.\n"
 
     assert "error: ID 'REQ-ACC-001' is already used at docs/spec/accuracy.md:3" in messages(graph_of(files))[0]
+
+
+def test_a_field_or_design_link_whose_relation_cannot_hold_is_an_error() -> None:
+    """`refines:` must link two requirements; `explains:` and `Design:` must link a doc to code or a requirement.
+    Tests [[REQ-LNK-007]]."""
+    files = build()
+    files["docs/spec/accuracy.md"] = SPEC.replace("refines: [[REQ-ACC-001]]", "refines: [[design]]")
+    files["docs/design.md"] = DESIGN.replace("explains: [[REQ-ACC-001]]", "explains: [[spec/accuracy]]")
+    files["src/accuracy.py"] = CODE.replace("Design: [[design#tolerances]]", "Design: [[REQ-ACC-001]]")
+
+    graph = graph_of(files)
+
+    assert sorted(messages(graph)) == [
+        "docs/design.md:4: error: explains: link cannot link a section to a page 'spec/accuracy'",
+        "docs/spec/accuracy.md:8: error: refines: link cannot link a requirement to a page 'design'",
+        "src/accuracy.py:3: error: Design: link cannot link a module to a requirement 'REQ-ACC-001'",
+    ]
+    assert graph.links_of("design") == []
+
+
+def test_an_explicit_implements_is_checked_against_both_ends() -> None:
+    """Code may implement a requirement; a test may not. Tests [[REQ-LNK-008]]."""
+    files = build()
+    files["src/accuracy.py"] = CODE.replace("against [[REQ-ACC-001]]", "against [[REQ-ACC-001]]{implements}")
+    files["tests/test_accuracy.py"] = TEST.replace("[[REQ-ACC-002]]", "[[REQ-ACC-002]]{implements}")
+
+    graph = graph_of(files)
+
+    assert ("src/accuracy.py::within_tolerance", "REQ-ACC-001", Relation.IMPLEMENTS) in relations(files)
+    assert messages(graph) == [
+        "tests/test_accuracy.py:2: error: 'implements' cannot link a test to a requirement 'REQ-ACC-002'",
+    ]
+
+
+def test_an_explicit_relation_from_a_file_that_is_not_a_node_is_an_error() -> None:
+    """Links in `README.md` are checked, but it is not a node, so it cannot be one end of a tracked link.
+    Tests [[REQ-LNK-008]]."""
+    files = build()
+    files["README.md"] = "Cairn does [[REQ-ACC-001]]{implements}.\n"
+
+    assert messages(graph_of(files)) == [
+        "README.md:1: error: 'implements' cannot link a file that is not a node to a requirement 'REQ-ACC-001'",
+    ]
+
+
+def test_a_broken_code_link_gets_suggestions_from_code_nodes() -> None:
+    """Tests [[REQ-LNK-004]]."""
+    files = build()
+    files["docs/design.md"] = DESIGN + "\nSee [[src/acuracy.py::within_tolerance]].\n"
+
+    (message,) = messages(graph_of(files))
+
+    assert "link target 'src/acuracy.py::within_tolerance' does not exist" in message
+    assert "did you mean 'src/accuracy.py::within_tolerance'" in message
+
+
+def test_a_same_page_anchor_in_a_file_that_is_not_a_page_is_broken() -> None:
+    """`README.md` has no anchors cairn knows, so `[[#anything]]` in it cannot resolve. Tests [[REQ-LNK-004]]."""
+    files = build()
+    files["README.md"] = "See [[#tolerances]].\n"
+
+    assert messages(graph_of(files)) == ["README.md:1: error: link target '#tolerances' does not exist"]

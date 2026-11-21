@@ -6,7 +6,7 @@ reasons for the order are in [[decisions#slices]].
 | Slice | Delivers | Usable as | Requirements |
 |---|---|---|---|
 | 0. Spec and skeleton | Decisions, spec, architecture, this plan, `cairn.toml`, `AGENTS.md`, uv project | The intent the build starts from | (none built) |
-| 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`–`004`, `REQ-FMT`, `REQ-LNK`, `REQ-ANC-001`, `002`, `004` |
+| 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`, `002`, `004`, `REQ-FMT-001`–`008`, `REQ-LNK`, `REQ-ANC-001`, `002`, `004` |
 | 2. Suspects | Fingerprints, lock file, snapshots, rules, link-set events; the command registry with CLI commands `status`, `explain`, `clear`, `impact` | Drift detection | `REQ-FP`, `REQ-LCK`, `REQ-RUL`, `REQ-LST`, `REQ-CLR-001`–`003`, `REQ-QRY-001`, `011`, `012`, `REQ-SRC-003`, `005` |
 | 3. Queries | `brief`, `links`, `find`; MCP server (which also exposes the suspect commands); detail levels; query log | Agents follow links instead of grepping; usage is logged | `REQ-QRY-002`–`010`, `013`, `014` |
 | 4. Editor | Language server, VS Code client, MkDocs plugin | Clickable links and a rendered site | `REQ-EDT-001`, `002`, `004`, `REQ-FMT-009` |

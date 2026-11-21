@@ -60,6 +60,14 @@ tests are linked, and its own repository passes `cairn check` with no errors and
     `cairn.repository` (file listing and dispatch) and `cairn.show`. The architecture table now lists them.
 14. **Tests share one helper module**, `tests/support.py`, with a config that needs no files on disk and a function
     that builds a graph from file contents written inline in the test.
+15. **Slice 1's row in [[plan]] listed two requirements it cannot build**: [[REQ-SRC-003]] (needs a record of imports,
+    which comes with fingerprints) and [[REQ-FMT-009]] (needs the MkDocs plugin). Both were also listed under their
+    real slices, 2 and 4. Slice 1's row now lists `REQ-SRC-001`, `002`, `004` and `REQ-FMT-001`–`008`. This corrects
+    the plan to match what was always intended; no requirement moved.
+16. **The error for a field-line or `Design:` link that cannot hold** reads `refines: link cannot link a requirement to
+    a page 'design'`, without an article, as the error for an explicit relation does.
+17. **Code is not kept ahead of its use.** `Graph.references_from` had no caller and was removed; the query slice adds
+    it back if it needs it.
 
 ## Changes
 
@@ -71,6 +79,10 @@ tests are linked, and its own repository passes `cairn check` with no errors and
 - **Python** ([[src/cairn/adapters/python.py]]): modules, classes, functions and methods with qualified names, pytest
   tests, links in docstrings and comments attached by [[REQ-ANC-002]], `Design:` lines. A name defined more than once
   is one node (decision 7).
+- **Tests for the gaps a coverage run found:** field-line and `Design:` links that cannot hold, explicit `implements`,
+  explicit relations from a file that is not a node, suggestions for code targets, same-page anchors outside a page,
+  the warning for a field without a link, links before a page's first heading, every direction `cairn show` reads a
+  link in, the config's checks, exit code 2, `show` with an unknown ID, and files that are not UTF-8 or a missing git.
 - **Vocabulary:** "item" renamed to "requirement" throughout, and `REQ-ITM` to `REQ-FMT` (intent change 3). Markdown
   paragraphs that the longer word pushed past 120 columns were re-wrapped; no other wording changed.
 - **Link graph** ([[src/cairn/graph.py]]): resolving every target kind, suggestions for broken links, inferred and
@@ -88,8 +100,13 @@ tests are linked, and its own repository passes `cairn check` with no errors and
 - `uv run ruff format` and `uv run ruff check`: clean.
 - `uv run mypy` (strict, `src` and `tests`): no issues in 18 files.
 - `uv run pytest`: 33 passed (two of them for decision 7's reversal).
-- `uv run cairn check` on this repository: 0 errors, 0 warnings (counts at the time of writing: 320 nodes, 122 tracked
-  links, 110 references).
+- Coverage, measured with `uv run --with coverage` (not a project dependency): 91% of lines and branches at first.
+  After the tests for the gaps: 55 passed, 98%. What is left: the checks in the Python adapter for syntax that
+  tree-sitter cannot parse, the `if __name__ == "__main__"` line, and `cairn show` for an `implements` or `tests` link
+  written explicitly on the requirement's side. Since then the owner added `pytest-cov` as a dev dependency, so
+  `uv run pytest --cov=cairn --cov-branch` measures the same.
+- `uv run cairn check` on this repository: 0 errors, 0 warnings (counts at the time of writing: 343 nodes, 140 tracked
+  links, 115 references).
 - The rename was checked with a word-level diff: every changed word is "item" becoming "requirement", the ID area,
   or an earlier slice 1 edit; the re-wrapped paragraphs changed no words.
 - Every slice 1 requirement has an implementing node and a test, checked with a throwaway script over the graph, except

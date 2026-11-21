@@ -83,10 +83,6 @@ class Graph:
         """Return the references that point at the node."""
         return [reference for reference in self.references if reference.target == node_id]
 
-    def references_from(self, node_id: str) -> list[Reference]:
-        """Return the references written in the node."""
-        return [reference for reference in self.references if reference.origin == node_id]
-
     def anchors_at(self, path: str, line: int) -> list[Node]:
         """Return the code anchors that enclose a line of a file, innermost first.
 
@@ -268,7 +264,7 @@ def _field_relation(
     """Return the relation a field or `Design:` line gives, or an error if it cannot hold between these nodes."""
     if _can_hold(relation, origin, target):
         return relation, None
-    message = f"a {label} link cannot link {_describe_kind(origin)} to {_describe_kind(target)} {target.id!r}"
+    message = f"{label} link cannot link {_describe_kind(origin)} to {_describe_kind(target)} {target.id!r}"
     return None, Finding(Severity.ERROR, message, written.location)
 
 
