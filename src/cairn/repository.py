@@ -2,7 +2,8 @@
 
 Files are listed with git, so cairn reads exactly the files git would track and skips what `.gitignore` excludes.
 
-Implements the file side of [[REQ-USE-003]].
+Serves the principle [[approach#portable]]: listing files through git, not a build system, is what lets cairn run in
+any git repository.
 """
 
 from __future__ import annotations

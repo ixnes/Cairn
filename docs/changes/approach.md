@@ -141,6 +141,11 @@ tried part of the design.
   [[testing#claims]] (with an example) and [[style#tests]]: internal tests.
 - [[plan]]: [[plan#tests-as-claims]], before slice 2.
 - `README.md` and [[architecture]]: link to [[approach]].
+- **Code, after the docs were committed:** [[src/cairn/repository.py]] said it implemented the withdrawn
+  [[REQ-USE-003]]; it now refers to the principle [[approach#portable]], which cannot be implemented, only served. An
+  audit found nothing else in the code that disagrees with the accepted docs. What remains is scheduled: the new field
+  keys and `relies-on` in slice 2; internal marks, claims and [[REQ-LNK-014]] with the test rework, where the three
+  tests that link no requirement today are marked internal.
 
 ## Verification
 
