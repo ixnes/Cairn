@@ -1,7 +1,6 @@
 # Testing
 
-How cairn's tests are laid out and how to review them. The reasons are in [[approach#tests]] and
-[[approach#tests]].
+How cairn's tests are laid out and how to review them. The reasons are in [[approach#tests]].
 
 ## Reviewing the tests {#review}
 

@@ -138,6 +138,8 @@ links a requirement or is marked `Internal:`. `cairn check` enforces that ([[REQ
   [[src/cairn/lock.py]], [[src/cairn/markdown.py]], [[src/cairn/navigation.py]], [[src/cairn/report.py]],
   [[src/cairn/review_requests.py]], [[src/cairn/rules.py]], [[src/cairn/tracking.py]].
 - `pyproject.toml`: ruff `D` with the Google convention, tests excluded.
+- Two slips fixed afterwards: [[testing]] linked [[approach#tests]] twice in its first paragraph, and the slice 5 row
+  of [[plan]] still listed the review panel, which moved to slice 2b ([[plan#order]]).
 - Tests: `tests/test_cli.py`, `tests/test_config.py`, `tests/test_graph.py`, `tests/test_links.py`,
   `tests/test_markdown.py`, `tests/test_python_adapter.py`, `tests/test_repository.py`, `tests/test_show.py`
   reworked; new tests for claims, internal marks, the unlinked-test error and claims in `cairn show`.
