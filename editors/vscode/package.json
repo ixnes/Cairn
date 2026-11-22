@@ -2,7 +2,7 @@
   "name": "cairn",
   "displayName": "cairn",
   "description": "Follow cairn links between requirements, docs, code and tests.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "cairn-local",
   "private": true,
   "engines": {
@@ -33,6 +33,188 @@
           "description": "The command that starts cairn's language server, run in the workspace folder."
         }
       }
+    },
+    "views": {
+      "cairn": [
+        {
+          "id": "cairnReview",
+          "name": "Review",
+          "when": "!cairn.review.showingLink"
+        },
+        {
+          "id": "cairnLink",
+          "name": "Link",
+          "type": "webview",
+          "when": "cairn.review.showingLink"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "cairnReview",
+        "contents": "Nothing waits for your review.\n[Show everything](command:cairn.review.showEverything)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "cairn.review.next",
+        "title": "Review next",
+        "category": "cairn",
+        "icon": "$(debug-continue)"
+      },
+      {
+        "command": "cairn.review.showEverything",
+        "title": "Show everything that waits",
+        "category": "cairn",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "cairn.review.showMine",
+        "title": "Show only what waits for me",
+        "category": "cairn",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "cairn.review.refresh",
+        "title": "Refresh",
+        "category": "cairn",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "cairn.review.open",
+        "title": "Open",
+        "category": "cairn"
+      },
+      {
+        "command": "cairn.review.accept",
+        "title": "Accept",
+        "category": "cairn",
+        "icon": "$(check)"
+      },
+      {
+        "command": "cairn.review.reject",
+        "title": "Reject clearance",
+        "category": "cairn",
+        "icon": "$(close)"
+      },
+      {
+        "command": "cairn.review.acceptCause",
+        "title": "Accept every ready link under this cause",
+        "category": "cairn",
+        "icon": "$(check-all)"
+      },
+      {
+        "command": "cairn.review.show",
+        "title": "Review this link",
+        "category": "cairn",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "cairn.review.back",
+        "title": "Back to list",
+        "icon": "$(arrow-left)",
+        "category": "cairn"
+      },
+      {
+        "command": "cairn.review.click",
+        "title": "Select a link",
+        "category": "cairn"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "cairn.review.next",
+          "when": "view == cairnReview",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cairn.review.showEverything",
+          "when": "view == cairnReview && !cairn.review.showEverything",
+          "group": "navigation@3"
+        },
+        {
+          "command": "cairn.review.showMine",
+          "when": "view == cairnReview && cairn.review.showEverything",
+          "group": "navigation@3"
+        },
+        {
+          "command": "cairn.review.refresh",
+          "when": "view == cairnReview",
+          "group": "navigation@4"
+        },
+        {
+          "command": "cairn.review.back",
+          "when": "view == cairnLink",
+          "group": "navigation@1"
+        },
+        {
+          "command": "cairn.review.next",
+          "when": "view == cairnLink",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "cairn.review.show",
+          "when": "view == cairnReview && viewItem =~ /^item/",
+          "group": "inline@0"
+        },
+        {
+          "command": "cairn.review.accept",
+          "when": "view == cairnReview && viewItem =~ /^item.ready/",
+          "group": "inline"
+        },
+        {
+          "command": "cairn.review.reject",
+          "when": "view == cairnReview && viewItem == item.ready.cleared",
+          "group": "inline"
+        },
+        {
+          "command": "cairn.review.acceptCause",
+          "when": "view == cairnReview && viewItem == cause.ready",
+          "group": "inline"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "cairn.review.open",
+          "when": "false"
+        },
+        {
+          "command": "cairn.review.accept",
+          "when": "false"
+        },
+        {
+          "command": "cairn.review.reject",
+          "when": "false"
+        },
+        {
+          "command": "cairn.review.acceptCause",
+          "when": "false"
+        },
+        {
+          "command": "cairn.review.show",
+          "when": "false"
+        },
+        {
+          "command": "cairn.review.back",
+          "when": "cairn.review.showingLink"
+        },
+        {
+          "command": "cairn.review.click",
+          "when": "false"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "cairn",
+          "title": "cairn",
+          "icon": "media/cairn.svg"
+        }
+      ]
     }
   },
   "scripts": {

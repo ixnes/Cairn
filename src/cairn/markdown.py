@@ -16,6 +16,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from cairn.config import Config, Source
+from cairn.fingerprints import collapse_whitespace, fingerprint, markdown_content
 from cairn.links import LINK_PATTERN, find_links
 from cairn.model import (
     Columns,
@@ -30,7 +31,7 @@ from cairn.model import (
     WrittenLink,
 )
 
-REQUIREMENT_FIELD_KEYS = {"refines", "revision", "tags"}
+REQUIREMENT_FIELD_KEYS = {"refines", "revision", "tags", "test"}
 SECTION_FIELD_KEYS = {"explains", "tags"}
 
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -154,12 +155,15 @@ def _page_node(path: str, page_id: str, lines: list[str], headings: list[_Headin
         if heading.level == 1:
             title = heading.title
             break
+    whole_page = _join(lines)
     return Node(
         id=page_id,
         kind=NodeKind.PAGE,
         location=Location(path, 1),
         end_line=max(len(lines), 1),
         title=title,
+        fingerprint=fingerprint(markdown_content(whole_page)),
+        source_text=whole_page,
     )
 
 
@@ -209,17 +213,22 @@ def _heading_node(
             notes=notes,
             fields=fields,
             source_id=source.id,
+            fingerprint=fingerprint(collapse_whitespace(statement)),
+            source_text=_join(lines[heading.index : body_end]),
         )
 
     body_end = _next_heading_index(headings, heading_number, any_level=False, line_count=len(lines))
+    body = _join(lines[first_body_index:body_end])
     return Node(
         id=heading.node_id,
         kind=NodeKind.SECTION,
         location=Location(path, heading.index + 1),
         end_line=body_end,
         title=heading.title,
-        text=_join(lines[first_body_index:body_end]),
+        text=body,
         fields=fields,
+        fingerprint=fingerprint(markdown_content(body)),
+        source_text=_join(lines[heading.index : body_end]),
     )
 
 

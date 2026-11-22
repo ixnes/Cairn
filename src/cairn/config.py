@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 
+from cairn.rules import DEFAULT_RULES, Rule, RuleError, with_overrides
+
 CONFIG_FILE_NAME = "cairn.toml"
 
 
@@ -61,11 +63,13 @@ class Config:
         root: The repository root, where `cairn.toml` is.
         docs_root: The docs folder, relative to the root, with `/` separators.
         sources: The declared sources.
+        rules: The rules table: the defaults with any `[[rule]]` overrides applied ([[REQ-RUL-001]]).
     """
 
     root: Path
     docs_root: str
     sources: tuple[Source, ...]
+    rules: tuple[Rule, ...] = DEFAULT_RULES
 
     def source_for(self, file_path: str) -> Source | None:
         """Return the source a repository-relative file path belongs to, if any."""
@@ -120,7 +124,11 @@ def load_config(root: Path) -> Config:
     sources = tuple(_read_source(entry, root) for entry in raw.get("source", []))
     _check_source_ids_unique(sources)
     _check_sources_do_not_overlap(sources)
-    return Config(root=root, docs_root=docs_root, sources=sources)
+    try:
+        rules = with_overrides(raw.get("rule", []))
+    except RuleError as error:
+        raise ConfigError(f"{config_path}: {error}") from error
+    return Config(root=root, docs_root=docs_root, sources=sources, rules=rules)
 
 
 def _read_source(entry: dict[str, str], root: Path) -> Source:

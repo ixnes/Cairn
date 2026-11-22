@@ -57,15 +57,15 @@ flowchart TD
 | Language adapters | Per language: comments and docstrings, symbols and qualified names, tests, normalized bodies | `cairn.adapters.<language>` (Python built; [[design/python]]) |
 | Link graph | Nodes and links from all files; resolving targets; inferring relations | `cairn.graph` (built; [[design/graph]]) |
 | Index cache | Parsed files kept on disk in `.cairn/index/`, re-read when a file changes | `cairn.index` |
-| Tracking | Fingerprints, `cairn.lock`, snapshots, rules, link-set events, clearance | `cairn.tracking` |
+| Tracking | Fingerprints, `cairn.lock`, snapshots, rules, link-set events, clearance | `cairn.fingerprints`, `cairn.rules`, `cairn.lock`, `cairn.tracking`, `cairn.report` (built in slice 2a; [[design/tracking]]) |
 | Command registry | Query commands defined once, as typed functions | `cairn.commands` |
-| CLI | Commands for people and scripts | `cairn.cli` (built: `check`, `show`, `diff`, `lsp`; [[design/graph#commands]]) |
+| CLI | Commands for people and scripts | `cairn.cli` (built: `check`, `show`, `diff`, `lsp`, `status`, `explain`, `impact`, `clear`, `review`, `accept`, `reject`; [[design/graph#commands]]) |
 | Navigation | What the editor asks of the graph: the link at a position, its target, hover text, references, completions | `cairn.navigation` (built; [[design/editor#navigation]]) |
 | Diff | What changed in intent between a revision and the working tree | `cairn.diff` (built; [[design/diff]]) |
 | Show | Describe one node and its links | `cairn.show` (built; [[design/graph#commands]]; moves into the command registry in slice 2) |
 | MCP server | Six tools for agents | `cairn.mcp` |
 | Language server | Editor features over LSP (pygls) | `cairn.lsp` (basics built in slice 1b; [[design/editor]]) |
-| VS Code client | Starts the language server; the review panel | `editors/vscode` (TypeScript; starts the server; [[design/editor#client]]) |
+| VS Code client | Starts the language server; the review panel | `editors/vscode` (TypeScript; starts the server and shows the review panel, built in slice 2b; [[design/editor#client]], [[design/editor#review-panel]]) |
 | MkDocs plugin | Renders links, fields and status in the docs site | `cairn.mkdocs` |
 
 The core never imports a frontend. Frontends only call the command registry and the graph.

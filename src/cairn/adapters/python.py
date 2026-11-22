@@ -4,7 +4,8 @@ The file is parsed with tree-sitter. Each file is a module node; each class, fun
 named by its file path and qualified name (`src/cairn/graph.py::Graph.resolve`). A link in a docstring or a comment
 attaches to a code anchor by the rules of [[REQ-ANC-002]].
 
-Implements [[REQ-ANC-001]], [[REQ-ANC-002]], [[REQ-ANC-004]], [[REQ-LNK-003]] and [[REQ-LNK-009]].
+Implements [[REQ-ANC-001]], [[REQ-ANC-002]], [[REQ-ANC-004]], [[REQ-LNK-003]], [[REQ-LNK-009]], and the code
+fingerprint of [[REQ-FP-003]] and [[REQ-FP-004]].
 Design: [[design/python]]
 """
 
@@ -17,6 +18,7 @@ import tree_sitter_python
 from tree_sitter import Language, Parser
 from tree_sitter import Node as SyntaxNode
 
+from cairn.fingerprints import collapse_whitespace, fingerprint
 from cairn.links import find_links
 from cairn.model import Columns, LinkContext, Location, Node, NodeKind, ParsedFile, WrittenLink
 
@@ -43,6 +45,8 @@ class _Symbol:
     definition_starts: list[int]
     last_line: int
     docstrings: list[SyntaxNode]
+    definitions: list[SyntaxNode]
+    """Each definition's syntax node, decorators included, in the order they appear."""
 
     @property
     def first_line(self) -> int:
@@ -73,13 +77,15 @@ def read_python(path: str, text: str) -> ParsedFile:
             end_line=max(len(lines), 1),
             title=PurePosixPath(path).name,
             text=_docstring_text(module_docstring),
+            fingerprint=fingerprint(_code_content(root)),
+            source_text=text,
         )
     )
 
     symbols = _find_symbols(path, root)
     test_file = _is_test_file(path)
     for symbol in symbols:
-        result.nodes.append(_symbol_node(path, symbol, test_file))
+        result.nodes.append(_symbol_node(path, symbol, test_file, lines))
 
     if module_docstring is not None:
         result.links.extend(_links_in_docstring(path, module_docstring, origin=path, is_module=True))
@@ -137,8 +143,10 @@ def _collect_symbols(path: str, node: SyntaxNode, prefix: str, symbols: dict[str
                 definition_starts=[],
                 last_line=end,
                 docstrings=[],
+                definitions=[],
             )
             symbols[node_id] = symbol
+        symbol.definitions.append(child)
         symbol.definition_starts.append(start)
         symbol.last_line = max(symbol.last_line, end)
         if docstring is not None:
@@ -147,9 +155,10 @@ def _collect_symbols(path: str, node: SyntaxNode, prefix: str, symbols: dict[str
         _collect_symbols(path, body, qualified_name + ".", symbols)
 
 
-def _symbol_node(path: str, symbol: _Symbol, test_file: bool) -> Node:
+def _symbol_node(path: str, symbol: _Symbol, test_file: bool, lines: list[str]) -> Node:
     name = symbol.qualified_name.rsplit(".", 1)[-1]
     is_test = test_file and symbol.is_function and name.startswith("test")
+    content = " ".join(_code_content(definition) for definition in symbol.definitions)
     return Node(
         id=symbol.node_id,
         kind=NodeKind.SYMBOL,
@@ -158,7 +167,28 @@ def _symbol_node(path: str, symbol: _Symbol, test_file: bool) -> Node:
         title=symbol.qualified_name,
         text="\n\n".join(_docstring_text(docstring) for docstring in symbol.docstrings),
         is_test=is_test,
+        fingerprint=fingerprint(content),
+        source_text="\n".join(lines[symbol.first_line - 1 : symbol.last_line]),
     )
+
+
+def _code_content(node: SyntaxNode) -> str:
+    """Return a node's code normalized for a fingerprint: its tokens without comments, separated by single spaces.
+
+    Reformatting changes only the whitespace between tokens, and comments are left out, so neither changes the result
+    ([[REQ-FP-004]]). Docstrings are tokens like any other string, so they are part of it.
+    """
+    tokens = []
+    pending = [node]
+    while pending:
+        current = pending.pop()
+        if current.type == "comment":
+            continue
+        if current.child_count == 0:
+            tokens.append(_text_of(current))
+            continue
+        pending.extend(reversed(current.children))
+    return collapse_whitespace(" ".join(tokens))
 
 
 def _is_test_file(path: str) -> bool:

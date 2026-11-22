@@ -1,0 +1,420 @@
+"""Tests for tracking: what waits for a clearance or a review, and what clearing, accepting and rejecting do."""
+
+from pathlib import Path
+
+import pytest
+
+from cairn.graph import Graph
+from cairn.lock import Lock
+from cairn.model import Relation
+from cairn.report import format_explain, format_impact, format_review, format_status
+from cairn.rules import DEFAULT_RULES
+from cairn.tracking import (
+    ItemKind,
+    ItemState,
+    ReviewItem,
+    TrackingError,
+    accept,
+    assess,
+    clear,
+    find_item,
+    reject,
+    text_changes,
+)
+from support import graph_of
+
+SPEC = """\
+# Accuracy
+
+### Tolerance rule {#REQ-ACC-001}
+
+Apply the larger tolerance.
+
+### Boundary rule {#REQ-ACC-002}
+refines: [[REQ-ACC-001]]
+
+The boundary passes.
+"""
+
+DESIGN = """\
+# Design
+
+## Tolerances {#tolerances}
+explains: [[REQ-ACC-001]]
+
+Two tolerances are computed.
+"""
+
+CODE = '''\
+def within_tolerance(value):
+    """Check one point against [[REQ-ACC-001]]."""
+    return value
+
+
+def helper():
+    return 1
+'''
+
+TEST = '''\
+def test_boundary_passes():
+    """The boundary passes. [[REQ-ACC-002]]"""
+    assert True
+'''
+
+WHO = "Reviewer <reviewer@example.invalid>"
+TODAY = "2026-11-22"
+
+
+def build() -> dict[str, str]:
+    return {
+        "docs/spec/accuracy.md": SPEC,
+        "docs/design.md": DESIGN,
+        "src/accuracy.py": CODE,
+        "tests/test_accuracy.py": TEST,
+    }
+
+
+def reviewed(root: Path) -> Lock:
+    """Return a lock in which every link of `build()` has been reviewed."""
+    graph = graph_of(build())
+    lock = Lock()
+    for item in assess(graph, lock, DEFAULT_RULES):
+        accept(root, graph, lock, DEFAULT_RULES, item, WHO, TODAY)
+    return lock
+
+
+def items_after(files: dict[str, str], lock: Lock) -> tuple[Graph, list[ReviewItem]]:
+    graph = graph_of(files)
+    return graph, assess(graph, lock, DEFAULT_RULES)
+
+
+def with_spec(old: str, new: str) -> dict[str, str]:
+    files = build()
+    files["docs/spec/accuracy.md"] = SPEC.replace(old, new)
+    return files
+
+
+def test_on_the_first_run_every_link_is_added_and_ready_for_review() -> None:
+    """With no lock file, every tracked link is an added link, ready to be reviewed directly, grouped under its
+    upstream end.
+
+    Tests [[REQ-LST-001]] and [[REQ-CLR-004]].
+    """
+    _, items = items_after(build(), Lock())
+
+    assert {(item.kind, item.state) for item in items} == {(ItemKind.ADDED, ItemState.READY)}
+    assert sorted(item.cause for item in items) == ["REQ-ACC-001", "REQ-ACC-001", "REQ-ACC-001", "REQ-ACC-002"]
+
+
+def test_accepting_records_the_watched_fingerprints_and_quiets_the_link(tmp_path: Path) -> None:
+    """Accepting a link records the fingerprints its rules watch, keeps their snapshots, and leaves nothing waiting.
+
+    Tests [[REQ-CLR-004]] and [[REQ-LCK-003]].
+    """
+    lock = reviewed(tmp_path)
+
+    _, items = items_after(build(), lock)
+    implements = lock.entries[("src/accuracy.py::within_tolerance", "REQ-ACC-001", Relation.IMPLEMENTS)]
+    assert items == []
+    assert implements.upstream_fingerprint and implements.downstream_fingerprint
+    assert (tmp_path / ".cairn/snapshots" / implements.upstream_fingerprint).exists()
+
+
+def test_a_changed_requirement_makes_the_links_it_governs_suspect(tmp_path: Path) -> None:
+    """When a requirement's statement changes, the links upstream of which it sits become suspect, caused by it.
+
+    Tests [[REQ-RUL-003]].
+    """
+    lock = reviewed(tmp_path)
+
+    _, items = items_after(with_spec("larger", "smaller"), lock)
+
+    assert {(item.describe(), item.kind, item.cause) for item in items} == {
+        ("src/accuracy.py::within_tolerance implements REQ-ACC-001", ItemKind.SUSPECT, "REQ-ACC-001"),
+        ("REQ-ACC-002 refines REQ-ACC-001", ItemKind.SUSPECT, "REQ-ACC-001"),
+        ("design#tolerances explains REQ-ACC-001", ItemKind.SUSPECT, "REQ-ACC-001"),
+    }
+
+
+def test_suspicion_goes_one_hop(tmp_path: Path) -> None:
+    """A suspect link does not make others suspect: the test of a refining requirement stays quiet when only the
+    refined requirement changed.
+
+    Tests [[REQ-RUL-004]].
+    """
+    lock = reviewed(tmp_path)
+
+    _, items = items_after(with_spec("larger", "smaller"), lock)
+
+    assert all("test_boundary_passes" not in item.describe() for item in items)
+
+
+def test_a_change_to_implementing_code_only_warns_and_is_reviewed_directly(tmp_path: Path) -> None:
+    """Changing code that implements a requirement makes its link warned, ready for review without a clearance.
+
+    Tests [[REQ-RUL-003]] and [[REQ-CLR-004]].
+    """
+    lock = reviewed(tmp_path)
+    files = build()
+    files["src/accuracy.py"] = CODE.replace("return value", "return abs(value)")
+
+    _, items = items_after(files, lock)
+
+    assert [(item.kind, item.state, item.cause) for item in items] == [
+        (ItemKind.WARNED, ItemState.READY, "src/accuracy.py::within_tolerance")
+    ]
+
+
+def test_a_changed_test_makes_its_link_suspect(tmp_path: Path) -> None:
+    """Changing a test makes its `tests` link suspect, because a quietly weakened test is a common failure.
+
+    Tests [[REQ-RUL-003]].
+    """
+    lock = reviewed(tmp_path)
+    files = build()
+    files["tests/test_accuracy.py"] = TEST.replace("assert True", "pass")
+
+    _, items = items_after(files, lock)
+
+    assert [(item.kind, item.cause) for item in items] == [
+        (ItemKind.SUSPECT, "tests/test_accuracy.py::test_boundary_passes")
+    ]
+
+
+def test_a_suspect_link_needs_a_clearance_before_it_can_be_accepted(tmp_path: Path) -> None:
+    """A suspect link cannot be accepted until someone has cleared it.
+
+    Tests [[REQ-CLR-001]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    assert item.state is ItemState.NEEDS_CLEARANCE
+    with pytest.raises(TrackingError, match="needs clearance"):
+        accept(tmp_path, graph, lock, DEFAULT_RULES, item, WHO, TODAY)
+
+
+def test_a_clearance_with_a_one_word_reason_is_refused(tmp_path: Path) -> None:
+    """A reason must say why in more than one word.
+
+    Tests [[REQ-CLR-002]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    with pytest.raises(TrackingError, match="more than one word"):
+        clear(tmp_path, graph, item, "no-impact", "fine", WHO, TODAY)
+
+
+def test_an_added_link_takes_no_clearance(tmp_path: Path) -> None:
+    """An added link is reviewed directly; clearing it is refused.
+
+    Tests [[REQ-CLR-004]].
+    """
+    graph, items = items_after(build(), Lock())
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    with pytest.raises(TrackingError, match="review it directly"):
+        clear(tmp_path, graph, item, "no-impact", "it is fine as written", WHO, TODAY)
+
+
+def test_a_cleared_link_is_ready_for_review_and_accepting_it_quiets_it(tmp_path: Path) -> None:
+    """After a clearance, the link is ready for review; accepting it records the new version as reviewed.
+
+    Tests [[REQ-CLR-001]] and [[REQ-CLR-004]].
+    """
+    lock = reviewed(tmp_path)
+    changed = with_spec("larger", "smaller")
+    graph, items = items_after(changed, lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    clear(tmp_path, graph, item, "updated", "the code now applies the smaller tolerance", WHO, TODAY)
+    ready = find_item(assess(graph, lock, DEFAULT_RULES), "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+    accept(tmp_path, graph, lock, DEFAULT_RULES, ready, WHO, TODAY)
+
+    assert ready.state is ItemState.READY
+    remaining = [each.describe() for each in assess(graph, lock, DEFAULT_RULES)]
+    assert "src/accuracy.py::within_tolerance implements REQ-ACC-001" not in remaining
+
+
+def test_a_deferred_link_stays_suspect_and_cannot_be_accepted(tmp_path: Path) -> None:
+    """A link cleared as deferred is still reported, with its clearance, and is not offered for review.
+
+    Tests [[REQ-CLR-003]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    clear(tmp_path, graph, item, "deferred", "fixed with the tolerance rework next sprint", WHO, TODAY)
+    deferred = find_item(assess(graph, lock, DEFAULT_RULES), "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    assert (deferred.kind, deferred.state) == (ItemKind.SUSPECT, ItemState.DEFERRED)
+    with pytest.raises(TrackingError, match="deferred"):
+        accept(tmp_path, graph, lock, DEFAULT_RULES, deferred, WHO, TODAY)
+
+
+def test_a_clearance_of_an_older_version_is_stale(tmp_path: Path) -> None:
+    """If the cause changes again after a clearance, the clearance is stale and the link needs a new one.
+
+    Tests [[REQ-CLR-007]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    clear(
+        tmp_path,
+        graph,
+        find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance"),
+        "updated",
+        "the code now applies the smaller tolerance",
+        WHO,
+        TODAY,
+    )
+
+    graph, items = items_after(with_spec("larger", "smallest"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    assert item.state is ItemState.STALE
+    with pytest.raises(TrackingError, match="stale"):
+        accept(tmp_path, graph, lock, DEFAULT_RULES, item, WHO, TODAY)
+
+
+def test_rejecting_a_clearance_returns_the_link_to_needing_one_with_the_note(tmp_path: Path) -> None:
+    """Rejecting a clearance removes it and keeps the reviewer's note, so the link needs a new clearance.
+
+    Tests [[REQ-CLR-004]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+    clear(tmp_path, graph, item, "no-impact", "the larger one is still applied", WHO, TODAY)
+    ready = find_item(assess(graph, lock, DEFAULT_RULES), "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    reject(ready, WHO, TODAY, "the code must apply the smaller one now")
+
+    again = find_item(assess(graph, lock, DEFAULT_RULES), "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+    assert again.state is ItemState.NEEDS_CLEARANCE
+    assert again.entry is not None
+    assert again.entry.rejection.startswith("the code must apply the smaller one now")
+
+
+def test_review_shows_the_cause_as_reviewed_next_to_the_version_cleared(tmp_path: Path) -> None:
+    """The reviewer sees the cause's text from the last review next to the text it was cleared against.
+
+    Tests [[REQ-CLR-005]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+    clear(tmp_path, graph, item, "updated", "the code now applies the smaller tolerance", WHO, TODAY)
+
+    (change,) = text_changes(tmp_path, graph, item)
+
+    assert change.before is not None
+    assert "Apply the larger tolerance." in change.before
+    assert "Apply the smaller tolerance." in change.after
+
+
+def test_review_shows_a_causes_change_once_for_all_its_links(tmp_path: Path) -> None:
+    """When one cause makes several links suspect, review groups them under it and shows its change once.
+
+    Tests [[REQ-CLR-006]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    for item in items:
+        clear(tmp_path, graph, item, "no-impact", "the wording changed, not what is required", WHO, TODAY)
+
+    text = format_review(tmp_path, graph, assess(graph, lock, DEFAULT_RULES))
+
+    assert text.count("== REQ-ACC-001") == 1
+    assert text.count("+Apply the smaller tolerance.") == 1
+    assert text.count("suspect ") == 3
+
+
+def test_a_removed_link_is_an_event_and_accepting_it_forgets_the_link(tmp_path: Path) -> None:
+    """A reviewed link that is no longer written is a removed event; once cleared and accepted, it leaves the lock.
+
+    Tests [[REQ-LST-001]].
+    """
+    lock = reviewed(tmp_path)
+    files = build()
+    files["src/accuracy.py"] = CODE.replace(" against [[REQ-ACC-001]]", "")
+    graph, items = items_after(files, lock)
+    (item,) = items
+
+    clear(tmp_path, graph, item, "updated", "the function no longer implements the rule", WHO, TODAY)
+    cleared = find_item(assess(graph, lock, DEFAULT_RULES), "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+    accept(tmp_path, graph, lock, DEFAULT_RULES, cleared, WHO, TODAY)
+
+    assert item.kind is ItemKind.REMOVED
+    assert assess(graph, lock, DEFAULT_RULES) == []
+
+
+def test_a_link_moved_to_another_anchor_is_one_moved_event(tmp_path: Path) -> None:
+    """A link removed from one anchor and added to another with the same target and relation is one moved event.
+
+    Tests [[REQ-LST-002]].
+    """
+    lock = reviewed(tmp_path)
+    files = build()
+    files["src/accuracy.py"] = CODE.replace(" against [[REQ-ACC-001]]", "").replace(
+        "def helper():\n", 'def helper():\n    """Does the checking for [[REQ-ACC-001]]."""\n'
+    )
+
+    _, items = items_after(files, lock)
+
+    assert [(item.kind, item.describe()) for item in items] == [
+        (ItemKind.MOVED, "src/accuracy.py::helper implements REQ-ACC-001")
+    ]
+
+
+def test_impact_lists_what_a_change_to_a_node_would_make_suspect_or_warned() -> None:
+    """Impact applies the rules to every link of a node, from that node's end.
+
+    Tests [[REQ-QRY-011]].
+    """
+    graph = graph_of(build())
+
+    text = format_impact(graph, DEFAULT_RULES, "REQ-ACC-001")
+
+    assert text.splitlines() == [
+        "A change to REQ-ACC-001 would make 3 links suspect or warned:",
+        "  suspect  REQ-ACC-002 refines REQ-ACC-001",
+        "  suspect  design#tolerances explains REQ-ACC-001",
+        "  suspect  src/accuracy.py::within_tolerance implements REQ-ACC-001",
+    ]
+
+
+def test_explain_names_the_end_that_changed_and_the_rule(tmp_path: Path) -> None:
+    """Explain says which end changed, from which fingerprint to which, and the rule that made the link suspect.
+
+    Tests [[REQ-RUL-005]].
+    """
+    lock = reviewed(tmp_path)
+    _, items = items_after(with_spec("larger", "smaller"), lock)
+
+    text = format_explain(find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance"))
+
+    assert "suspect, needs clearance; cause: REQ-ACC-001" in text
+    assert "REQ-ACC-001 (upstream) changed:" in text
+    assert "the rule for implements at the upstream end says suspect" in text
+
+
+def test_status_lists_what_waits_by_state_then_by_cause(tmp_path: Path) -> None:
+    """Status lists what needs a clearance before what is ready for review, each grouped under its cause.
+
+    Tests [[REQ-QRY-012]].
+    """
+    lock = reviewed(tmp_path)
+    files = with_spec("larger", "smaller")
+    files["src/accuracy.py"] = CODE.replace("def helper():\n    return 1", "def helper():\n    return 2")
+    files["src/accuracy.py"] += '\n\ndef extra():\n    """Also [[REQ-ACC-002]]."""\n'
+    graph, items = items_after(files, lock)
+
+    lines = format_status(graph, items).splitlines()
+
+    assert lines[0] == "4 links wait for someone, under 2 causes (1 added, 3 suspect)."
+    assert lines.index("Needs clearance (3):") < lines.index("Ready for review (1):")

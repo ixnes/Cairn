@@ -100,6 +100,56 @@ the command in the `cairn.server.command` setting (by default `uv run cairn lsp`
 language client library to send Markdown and Python files to it. It has no link logic of its own, so any other editor
 with an LSP client can start `cairn lsp` the same way. How to build and install it is in its README.
 
+## The review panel {#review-panel}
+explains: [[REQ-EDT-003]]
+
+Review happens in cairn's own sidebar (its activity bar icon is a cairn of four stones,
+`editors/vscode/media/cairn.svg`), which shows one of two views at a time: **the list** of what waits for review, and
+**the link view**, one link in detail. Review next, double-clicking a link in the list, or its **→** button, swaps the
+list for the link view and opens the link in the editor area; **← Back to list**, at the top of the link view and in its
+title bar, swaps back.
+
+The link view is a **control panel, not a view of the code**: the code is always in the editor, and the sidebar answers
+quick questions about the link and takes the decision. Opening a link opens the editor split with it: VS Code's diff of
+what changed in its cause for a suspect or warned link, or both ends side by side for a new one.
+
+**The link view** shows only what belongs to one link:
+
+- At the top, the way back to the list, then the link (`navigation.py::completions implements REQ-EDT-007`), its kind
+  and state, and where the review is: which link of how many under this cause, and of how many in all.
+- The question to answer, in a sentence: for a new link, "does this code implement this requirement?"; for a suspect
+  link, "the requirement changed; does the code still implement it?".
+- The clearance and its reason, and the note of any rejected clearance.
+- Quick answers: what changed in the cause, in a line (`2 lines added, 1 removed`) with a link back to the diff;
+  both ends side by side; each end by name, what it is and where, opening it; why the link waits (`cairn explain`,
+  folded); and the other links of the same cause, each of which opens like any other link. More questions can be
+  added here as review shows what is asked often.
+- At the bottom, a note and the actions: **Accept** (also Ctrl+Enter), **Reject clearance** (needs the note), **Skip**
+  and **Previous**.
+
+**Review next** (in either view's title bar, or the status bar item) shows the first link that waits for review.
+Accepting or rejecting moves on to the link that followed it; the queue goes area by area, cause by cause. The link
+view's content comes from one request, `cairn/linkDetail` ([[src/cairn/review_requests.py::link_detail]]), which builds
+the ends, the diff lines (counted for the summary), the explanation and the sibling links on the server, where they are
+tested; the link view (`editors/vscode/src/detail.ts`) only lays them out, with every value escaped and a content
+security policy that allows only its own script.
+
+**The view** is the overview:
+
+- **Only what waits for the reviewer**, by default: links ready for review. What waits for a clearance (usually the
+  agent's job) or is deferred is hidden until **Show everything** is on ([[design/tracking#states]]).
+- **Grouped by area, then cause, all collapsed**: `REQ-LNK`, then `REQ-LNK-007`, then its links. An area is a
+  requirement ID's prefix, a doc page, or a code file. A single click opens a link in the editor (the diff, or both
+  ends); a double click, or its **→** button, shows it in the link view. VS Code's tree has no double-click event, so
+  the extension counts two clicks on the same link within half a second as one.
+- **Accept** (✓) and **reject** (✗) on a link, and **accept all** (✓✓) on a cause, work from the view too.
+- It refreshes after each action, after every save, and whenever `cairn.lock` changes, so a clearance made from the
+  command line shows up at once. A status bar item says how many links are left, and starts Review next.
+
+Accepting and rejecting are the same functions as `cairn accept` and `cairn reject`, recorded with the git identity of
+whoever runs VS Code. A refused action answers with its reason instead of failing the request, and the extension shows
+it as an error message.
+
 ## How the server is tested {#testing}
 
 The navigation functions are tested directly on small graphs (`tests/test_navigation.py`). The server is tested end to
@@ -111,4 +161,5 @@ shows `cairn.lsp` as mostly unrun, although these tests run it.
 
 - [[src/cairn/navigation.py]]: what the editor can ask, top to bottom.
 - [[src/cairn/lsp.py::create_server]]: one handler per LSP request, each a few lines that call navigation.
-- `editors/vscode/src/extension.ts`: the whole client.
+- `editors/vscode/src/extension.ts`: starting the client; `editors/vscode/src/review.ts`: the review panel.
+- [[src/cairn/review_requests.py]]: the panel's requests, each a call into [[src/cairn/tracking.py]].

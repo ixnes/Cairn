@@ -5,9 +5,18 @@ Commands:
     cairn show <id>         Describe one node and its links.
     cairn diff <revision>   List what changed in intent since a git revision.
     cairn lsp               Run the language server over stdin and stdout.
+    cairn status            List the links that wait for a clearance or a review.
+    cairn explain <a> <b>   Say why the link between two nodes waits, and for what.
+    cairn impact <id>       List the links a change to a node would make suspect or warned.
+    cairn clear <a> <b>     Clear a suspect link or a link-set event, with a kind and a reason.
+    cairn review            Show what is ready for review, grouped by cause, with each change.
+    cairn accept <a> <b>    Accept a link that is ready for review (or every one under `--cause`).
+    cairn reject <a> <b>    Reject a link's clearance, with a note.
 
-Implements [[REQ-LNK-004]] (the `check` command), [[REQ-QRY-020]] (the `diff` command), the `cairn show` command of
-[[plan#slice-1]] and the `cairn lsp` command of [[plan#slice-1b]].
+Implements [[REQ-LNK-004]] (the `check` command), [[REQ-QRY-020]] (the `diff` command), [[REQ-QRY-011]]
+(`impact`), [[REQ-QRY-012]] (`status`), [[REQ-RUL-005]] (`explain`), [[REQ-CLR-001]] (`clear`) and [[REQ-CLR-004]]
+(`review`, `accept`, `reject`), the `cairn show` command of [[plan#slice-1]] and the `cairn lsp` command of
+[[plan#slice-1b]].
 Design: [[design/graph#commands]]
 """
 
@@ -16,15 +25,32 @@ from __future__ import annotations
 import argparse
 import difflib
 import sys
+from datetime import date
 from pathlib import Path
 
-from cairn.config import ConfigError, find_root, load_config
+from cairn.config import Config, ConfigError, find_root, load_config
 from cairn.diff import compare, format_diff, graph_at_revision
 from cairn.graph import Graph, build_graph
+from cairn.lock import LockError, read_lock, write_lock
 from cairn.lsp import serve
 from cairn.model import Severity
+from cairn.report import format_explain, format_impact, format_review, format_status
 from cairn.repository import RepositoryError, list_files, read_files
 from cairn.show import describe
+from cairn.tracking import (
+    CLEARANCE_KINDS,
+    ItemState,
+    ReviewItem,
+    TrackingError,
+    accept,
+    assess,
+    clear,
+    find_item,
+    git_identity,
+    reject,
+)
+
+TRACKING_COMMANDS = ("status", "explain", "impact", "clear", "review", "accept", "reject")
 
 EXIT_OK = 0
 EXIT_PROBLEMS = 1
@@ -47,9 +73,9 @@ def main(arguments: list[str] | None = None) -> int:
 
     start = Path(options.root) if options.root else Path.cwd()
     try:
-        graph = _load_graph(start)
+        config, graph = _load(start)
         if options.command == "diff":
-            before = graph_at_revision(find_root(start.resolve()), options.revision)
+            before = graph_at_revision(config.root, options.revision)
     except (ConfigError, RepositoryError) as error:
         print(f"cairn: {error}", file=sys.stderr)
         return EXIT_CANNOT_RUN
@@ -59,6 +85,8 @@ def main(arguments: list[str] | None = None) -> int:
     if options.command == "diff":
         print(format_diff(compare(before, graph), options.revision))
         return EXIT_OK
+    if options.command in TRACKING_COMMANDS:
+        return _tracking(options, config, graph)
     return _show(graph, options.id)
 
 
@@ -72,13 +100,43 @@ def _build_parser() -> argparse.ArgumentParser:
     diff = commands.add_parser("diff", help="list what changed in intent since a git revision")
     diff.add_argument("revision", help="a branch, tag or commit, such as main or HEAD~3")
     commands.add_parser("lsp", help="run the language server over stdin and stdout")
+    _add_tracking_commands(commands)
     return parser
 
 
-def _load_graph(start: Path) -> Graph:
+def _add_tracking_commands(commands: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    commands.add_parser("status", help="list the links that wait for a clearance or a review")
+    explain = commands.add_parser("explain", help="say why the link between two nodes waits, and for what")
+    _add_link_arguments(explain)
+    impact = commands.add_parser("impact", help="list the links a change to a node would make suspect or warned")
+    impact.add_argument("id", help="the node's ID")
+    clear = commands.add_parser("clear", help="clear a suspect link or a link-set event")
+    _add_link_arguments(clear)
+    clear.add_argument("--kind", required=True, choices=CLEARANCE_KINDS, help="what was done about it")
+    clear.add_argument("--reason", required=True, help="why the link holds, or what was changed")
+    review = commands.add_parser("review", help="show what is ready for review, grouped by cause")
+    review.add_argument("--cause", help="only the links under this cause")
+    accept = commands.add_parser("accept", help="accept a link that is ready for review")
+    accept.add_argument("first", nargs="?", help="one end of the link")
+    accept.add_argument("second", nargs="?", help="the other end")
+    accept.add_argument("--relation", help="the relation, when two links join the same nodes")
+    accept.add_argument("--cause", help="accept every link under this cause that is ready for review")
+    accept.add_argument("--note", default="", help="a note to keep with the review")
+    reject = commands.add_parser("reject", help="reject a link's clearance")
+    _add_link_arguments(reject)
+    reject.add_argument("--note", required=True, help="what is wrong with the clearance")
+
+
+def _add_link_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("first", help="one end of the link")
+    parser.add_argument("second", help="the other end")
+    parser.add_argument("--relation", help="the relation, when two links join the same nodes")
+
+
+def _load(start: Path) -> tuple[Config, Graph]:
     root = find_root(start.resolve())
     config = load_config(root)
-    return build_graph(config, read_files(config, list_files(root)))
+    return config, build_graph(config, read_files(config, list_files(root)))
 
 
 def _check(graph: Graph) -> int:
@@ -108,6 +166,65 @@ def _show(graph: Graph, node_id: str) -> int:
         message += "; did you mean " + ", ".join(repr(suggestion) for suggestion in suggestions) + "?"
     print(message, file=sys.stderr)
     return EXIT_PROBLEMS
+
+
+def _tracking(options: argparse.Namespace, config: Config, graph: Graph) -> int:
+    """Run one of the tracking commands. They read `cairn.lock`; `clear`, `accept` and `reject` also write it."""
+    root = config.root
+    try:
+        lock = read_lock(root)
+    except LockError as error:
+        print(f"cairn: {error}", file=sys.stderr)
+        return EXIT_CANNOT_RUN
+    items = assess(graph, lock, config.rules)
+    today = date.today().isoformat()
+
+    try:
+        if options.command == "status":
+            print(format_status(graph, items))
+        elif options.command == "explain":
+            item = find_item(items, options.first, options.second, options.relation)
+            print(format_explain(item))
+        elif options.command == "impact":
+            if options.id not in graph.nodes:
+                raise TrackingError(f"no node with ID {options.id!r}")
+            print(format_impact(graph, config.rules, options.id))
+        elif options.command == "review":
+            print(format_review(root, graph, items, options.cause))
+        elif options.command == "clear":
+            item = find_item(items, options.first, options.second, options.relation)
+            clear(root, graph, item, options.kind, options.reason, git_identity(root), today)
+            write_lock(root, lock)
+            print(f"Cleared {item.describe()} as {options.kind}; it is ready for review.")
+        elif options.command == "accept":
+            chosen = _items_to_accept(options, items)
+            who = git_identity(root)
+            for item in chosen:
+                accept(root, graph, lock, config.rules, item, who, today, options.note)
+            write_lock(root, lock)
+            plural = "" if len(chosen) == 1 else "s"
+            print(f"Accepted {len(chosen)} link{plural}.")
+        elif options.command == "reject":
+            item = find_item(items, options.first, options.second, options.relation)
+            reject(item, git_identity(root), today, options.note)
+            write_lock(root, lock)
+            print(f"Rejected the clearance of {item.describe()}; it needs a new one.")
+    except TrackingError as error:
+        print(f"cairn: {error}", file=sys.stderr)
+        return EXIT_PROBLEMS
+    return EXIT_OK
+
+
+def _items_to_accept(options: argparse.Namespace, items: list[ReviewItem]) -> list[ReviewItem]:
+    """Return the items `cairn accept` names: one link by its ends, or every ready item under a cause."""
+    if options.cause is not None:
+        chosen = [item for item in items if item.cause == options.cause and item.state is ItemState.READY]
+        if not chosen:
+            raise TrackingError(f"nothing under {options.cause!r} is ready for review")
+        return chosen
+    if options.first is None or options.second is None:
+        raise TrackingError("name a link's two ends, or a cause with --cause")
+    return [find_item(items, options.first, options.second, options.relation)]
 
 
 if __name__ == "__main__":

@@ -7,8 +7,9 @@ instead of grepping and reading unrelated files.
 It is a development aid: its outputs are records of developer review, not quality records
 ([docs/approach.md](docs/approach.md#not-quality-records)).
 
-**Status:** slice 1b. `cairn check`, `cairn show` and `cairn diff` work for Markdown and Python, and a VS Code
-extension ([editors/vscode](editors/vscode/README.md)) follows links in the editor. See [docs/plan.md](docs/plan.md).
+**Status:** slice 2a. `cairn check`, `cairn show` and `cairn diff` work for Markdown and Python; `cairn status`,
+`cairn clear`, `cairn review` and `cairn accept` track and review every link. A VS Code extension
+([editors/vscode](editors/vscode/README.md)) follows links in the editor. See [docs/plan.md](docs/plan.md).
 
 ## Where to start
 

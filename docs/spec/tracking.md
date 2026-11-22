@@ -40,7 +40,7 @@ time, so that unrelated changes do not touch the same lines.
 
 ### Snapshots {#REQ-LCK-003}
 
-For every fingerprint recorded in `cairn.lock`, the normalized text it was computed from is kept in
+For every fingerprint recorded in `cairn.lock`, the text of the node it was computed from, as written, is kept in
 `.cairn/snapshots/`, named by the fingerprint, and committed.
 
 ### Principles are recorded {#REQ-LCK-004}
@@ -104,8 +104,8 @@ A removed link and an added link with the same upstream node and relation, in th
 
 ### Clearing {#REQ-CLR-001}
 
-A suspect link or a link-set event is cleared with a kind (`updated`, `no-impact` or `deferred`), a reason, the node
-whose change caused it, and the identity of whoever cleared it.
+A suspect link, or a link-set event other than an added link, is cleared with a kind (`updated`, `no-impact` or
+`deferred`), a reason, the node whose change caused it, and the identity of whoever cleared it.
 
 ### Reasons are not empty {#REQ-CLR-002}
 
@@ -118,13 +118,20 @@ A link cleared as `deferred` is still reported as suspect, with its clearance sh
 ### Review {#REQ-CLR-004}
 
 A cleared link is reviewed by a person, recorded with their git identity, a verdict (`accept` or `reject`) and an
-optional note. Accepting records the current fingerprints and snapshots. Rejecting returns the link to suspect with the
-note.
+optional note. An added link and a link with only warnings are reviewed directly, without a clearance: there is no
+change to explain, only a link to check. Accepting records the current fingerprints and snapshots. Rejecting returns the
+link to suspect with the note.
 
 ### The reviewer sees what changed {#REQ-CLR-005}
 
 For a cleared link, cairn shows the difference between the snapshot of the changed end at its last review and its
 current text.
+
+### A clearance of an older version is stale {#REQ-CLR-007}
+
+A clearance records the fingerprint of its cause when it was made. If the cause's fingerprint has changed since, the
+clearance is stale: the link is reported as suspect again, with the stale clearance shown, and cannot be reviewed until
+it is cleared again.
 
 ### Clearances are grouped by cause {#REQ-CLR-006}
 

@@ -108,6 +108,10 @@ class Node:
         fields: The field lines under a heading.
         is_test: Whether a code node is a test.
         source_id: The source a requirement belongs to.
+        fingerprint: A hash of the node's content with formatting ignored, so it changes only when the meaning may
+            have ([[REQ-FP-001]], [[REQ-FP-002]], [[REQ-FP-003]]).
+        source_text: The node's lines as written, kept as its snapshot when a link to it is reviewed
+            ([[REQ-LCK-003]]).
     """
 
     id: str
@@ -120,6 +124,8 @@ class Node:
     fields: tuple[Field, ...] = ()
     is_test: bool = False
     source_id: str | None = None
+    fingerprint: str = ""
+    source_text: str = ""
 
 
 @dataclass(frozen=True)
