@@ -1,87 +1,45 @@
-"""Tests for reading `cairn.toml`."""
+"""Tests for reading `cairn.toml`: finding it, and each field of a source."""
 
-import re
 from pathlib import Path
 
 import pytest
 
-from cairn.config import ConfigError, SourceMode, find_root, load_config
+from cairn.config import Config, ConfigError, SourceMode, find_root, load_config
+
+# A valid source, field by field. A test changes one field, or leaves it out with None.
+FIELDS = {"id": "spec", "path": "spec", "mode": "editable", "id_pattern": "R-\\d+"}
 
 
 def write_config(root: Path, text: str) -> None:
     (root / "cairn.toml").write_text(text, encoding="utf-8")
 
 
-def test_sources_are_read_from_the_config(tmp_path: Path) -> None:
-    """A source has an id, a path, a mode and an ID pattern. Tests [[REQ-SRC-001]] and [[REQ-SRC-002]]."""
-    (tmp_path / "requirements").mkdir()
-    write_config(
-        tmp_path,
-        """
-docs_root = "docs"
-
-[[source]]
-id = "srs"
-path = "requirements"
-mode = "read-only"
-id_pattern = 'SRS-\\d+'
-""",
-    )
-
-    config = load_config(tmp_path)
-
-    source = config.sources[0]
-    assert source.id == "srs"
-    assert source.mode is SourceMode.READ_ONLY
-    assert source.matches("SRS-104")
-    assert not source.matches("SRS-104.r1")
-    assert config.source_for("requirements/flow.md") is source
+def source_toml(**changes: str | None) -> str:
+    """Return a `[[source]]` table with the given fields changed, and those set to None left out."""
+    fields = {**FIELDS, **changes}
+    lines = ["[[source]]"]
+    for key, value in fields.items():
+        if value is not None:
+            # A TOML literal string, so a pattern's backslashes stay as written.
+            lines.append(f"{key} = '{value}'")
+    return "\n".join(lines) + "\n"
 
 
-def test_an_unknown_mode_is_an_error(tmp_path: Path) -> None:
-    """Only `read-only` and `editable` are modes. Tests [[REQ-SRC-002]]."""
-    (tmp_path / "spec").mkdir()
-    write_config(tmp_path, '[[source]]\nid = "spec"\npath = "spec"\nmode = "frozen"\nid_pattern = "R-\\\\d+"\n')
-
-    with pytest.raises(ConfigError, match="mode 'frozen'"):
-        load_config(tmp_path)
+def load_source(root: Path, **changes: str | None) -> Config:
+    """Write a config with one source, its fields changed as given, and load it. The folder `spec` exists."""
+    (root / "spec").mkdir(exist_ok=True)
+    write_config(root, source_toml(**changes))
+    return load_config(root)
 
 
-def test_overlapping_sources_are_an_error(tmp_path: Path) -> None:
-    """A requirement must belong to exactly one source, so source paths cannot overlap. Tests [[REQ-SRC-004]]."""
-    (tmp_path / "spec" / "inner").mkdir(parents=True)
-    write_config(
-        tmp_path,
-        """
-[[source]]
-id = "outer"
-path = "spec"
-mode = "editable"
-id_pattern = 'A-\\d+'
-
-[[source]]
-id = "inner"
-path = "spec/inner"
-mode = "editable"
-id_pattern = 'B-\\d+'
-""",
-    )
-
-    with pytest.raises(ConfigError, match="overlap"):
-        load_config(tmp_path)
-
-
-SOURCE = """
-[[source]]
-id = "spec"
-path = "spec"
-mode = "editable"
-id_pattern = 'R-\\d+'
-"""
+# Finding and reading the file.
 
 
 def test_the_root_is_the_nearest_folder_with_a_config(tmp_path: Path) -> None:
-    """Tests [[REQ-SRC-001]]."""
+    """Cairn's root is the nearest folder at or above the start that holds a `cairn.toml`.
+
+    Tests [[REQ-SRC-001]].
+    """
     (tmp_path / "docs" / "spec").mkdir(parents=True)
     write_config(tmp_path, "")
 
@@ -89,44 +47,194 @@ def test_the_root_is_the_nearest_folder_with_a_config(tmp_path: Path) -> None:
 
 
 def test_no_config_above_the_start_is_an_error(tmp_path: Path) -> None:
-    """Tests [[REQ-SRC-001]]."""
+    """With no `cairn.toml` at or above the start, finding the root fails and says so.
+
+    Tests [[REQ-SRC-001]].
+    """
     with pytest.raises(ConfigError, match="no cairn.toml found"):
         find_root(tmp_path)
+
+
+def test_loading_a_missing_config_is_an_error(tmp_path: Path) -> None:
+    """Loading the config from a folder without `cairn.toml` fails and says the file does not exist.
+
+    Tests [[REQ-SRC-001]].
+    """
     with pytest.raises(ConfigError, match="does not exist"):
         load_config(tmp_path)
 
 
 def test_a_config_that_is_not_toml_is_an_error(tmp_path: Path) -> None:
-    """Tests [[REQ-SRC-001]]."""
+    """A `cairn.toml` that is not valid TOML is refused, saying so.
+
+    Tests [[REQ-SRC-001]].
+    """
     write_config(tmp_path, "[[source]\n")
 
     with pytest.raises(ConfigError, match="not valid TOML"):
         load_config(tmp_path)
 
 
-@pytest.mark.parametrize(
-    ("change", "expected"),
-    [
-        (('mode = "editable"\n', ""), "has no 'mode'"),
-        (("'R-\\d+'", "'R-('"), "invalid id_pattern"),
-        (('path = "spec"', 'path = "missing"'), "path 'missing', which does not exist"),
-    ],
-)
-def test_a_source_must_be_complete_and_valid(tmp_path: Path, change: tuple[str, str], expected: str) -> None:
-    """Every source has an id, a path that exists, a mode and a valid ID pattern. Tests [[REQ-SRC-001]]."""
-    (tmp_path / "spec").mkdir()
-    old, new = change
-    write_config(tmp_path, SOURCE.replace(old, new))
+@pytest.mark.parametrize("field", ["id", "path", "mode", "id_pattern"])
+def test_a_source_field_that_is_not_text_is_refused(tmp_path: Path, field: str) -> None:
+    """A source field written as something other than text, such as a number, is refused, naming the field.
 
-    with pytest.raises(ConfigError, match=re.escape(expected)):
+    Tests [[REQ-SRC-002]], [[REQ-SRC-007]], [[REQ-SRC-008]] and [[REQ-SRC-010]].
+    """
+    (tmp_path / "spec").mkdir()
+    text = source_toml().replace(f"{field} = '{FIELDS[field]}'", f"{field} = 5")
+    write_config(tmp_path, text)
+
+    with pytest.raises(ConfigError, match=f"has {field} = 5, which is not text"):
         load_config(tmp_path)
 
 
-def test_two_sources_with_the_same_id_are_an_error(tmp_path: Path) -> None:
-    """Tests [[REQ-SRC-004]]."""
+# id
+
+
+def test_a_sources_id_is_read(tmp_path: Path) -> None:
+    """A source's `id` is read as written.
+
+    Tests [[REQ-SRC-007]].
+    """
+    assert load_source(tmp_path, id="srs").sources[0].id == "srs"
+
+
+def test_a_source_without_an_id_is_refused(tmp_path: Path) -> None:
+    """A source with no `id` is refused, naming the missing field.
+
+    Tests [[REQ-SRC-007]].
+    """
+    with pytest.raises(ConfigError, match="has no 'id'"):
+        load_source(tmp_path, id=None)
+
+
+def test_two_sources_with_the_same_id_are_refused(tmp_path: Path) -> None:
+    """Two sources with the same `id` are refused, naming the ID.
+
+    Tests [[REQ-SRC-007]].
+    """
     (tmp_path / "spec").mkdir()
     (tmp_path / "more").mkdir()
-    write_config(tmp_path, SOURCE + SOURCE.replace('path = "spec"', 'path = "more"'))
+    write_config(tmp_path, source_toml() + source_toml(path="more"))
 
     with pytest.raises(ConfigError, match="more than one source has the id 'spec'"):
         load_config(tmp_path)
+
+
+# path
+
+
+def test_a_file_under_a_folder_path_belongs_to_the_source(tmp_path: Path) -> None:
+    """When a source's `path` is a folder, every file under it belongs to the source, and files outside it do not.
+
+    Tests [[REQ-SRC-008]].
+    """
+    config = load_source(tmp_path)
+
+    assert config.source_for("spec/deeper/flow.md") is config.sources[0]
+    assert config.source_for("docs/flow.md") is None
+
+
+def test_a_source_path_can_be_a_single_file(tmp_path: Path) -> None:
+    """A source's `path` can name one file, which then belongs to the source.
+
+    Tests [[REQ-SRC-008]].
+    """
+    (tmp_path / "requirements.md").write_text("# Requirements\n", encoding="utf-8")
+
+    config = load_source(tmp_path, path="requirements.md")
+
+    assert config.source_for("requirements.md") is config.sources[0]
+
+
+def test_a_source_without_a_path_is_refused(tmp_path: Path) -> None:
+    """A source with no `path` is refused, naming the missing field.
+
+    Tests [[REQ-SRC-008]].
+    """
+    with pytest.raises(ConfigError, match="has no 'path'"):
+        load_source(tmp_path, path=None)
+
+
+def test_a_source_whose_path_does_not_exist_is_refused(tmp_path: Path) -> None:
+    """A source whose `path` does not exist is refused, naming the path.
+
+    Tests [[REQ-SRC-008]].
+    """
+    with pytest.raises(ConfigError, match="path 'missing', which does not exist"):
+        load_source(tmp_path, path="missing")
+
+
+def test_overlapping_sources_are_an_error(tmp_path: Path) -> None:
+    """Two sources whose paths overlap are refused, so a requirement belongs to exactly one source.
+
+    Tests [[REQ-SRC-004]].
+    """
+    (tmp_path / "spec" / "inner").mkdir(parents=True)
+    write_config(tmp_path, source_toml(id="outer") + source_toml(id="inner", path="spec/inner"))
+
+    with pytest.raises(ConfigError, match="overlap"):
+        load_config(tmp_path)
+
+
+# mode
+
+
+@pytest.mark.parametrize(("written", "mode"), [("read-only", SourceMode.READ_ONLY), ("editable", SourceMode.EDITABLE)])
+def test_both_modes_are_accepted(tmp_path: Path, written: str, mode: SourceMode) -> None:
+    """A source's `mode` can be `read-only` or `editable`.
+
+    Tests [[REQ-SRC-002]].
+    """
+    assert load_source(tmp_path, mode=written).sources[0].mode is mode
+
+
+def test_a_source_without_a_mode_is_refused(tmp_path: Path) -> None:
+    """A source with no `mode` is refused, naming the missing field.
+
+    Tests [[REQ-SRC-002]].
+    """
+    with pytest.raises(ConfigError, match="has no 'mode'"):
+        load_source(tmp_path, mode=None)
+
+
+def test_an_unknown_mode_is_refused(tmp_path: Path) -> None:
+    """A source whose mode is neither `read-only` nor `editable` is refused, naming the mode and the allowed ones.
+
+    Tests [[REQ-SRC-002]].
+    """
+    with pytest.raises(ConfigError, match="mode 'frozen'; use one of: read-only, editable"):
+        load_source(tmp_path, mode="frozen")
+
+
+# id_pattern
+
+
+def test_a_requirement_id_must_match_the_pattern_in_full(tmp_path: Path) -> None:
+    """A requirement ID matches a source's `id_pattern` only when the whole ID matches, not a prefix of it.
+
+    Tests [[REQ-SRC-010]].
+    """
+    source = load_source(tmp_path, id_pattern="SRS-\\d+").sources[0]
+
+    assert source.matches("SRS-104")
+    assert not source.matches("SRS-104.r1")
+
+
+def test_a_source_without_an_id_pattern_is_refused(tmp_path: Path) -> None:
+    """A source with no `id_pattern` is refused, naming the missing field.
+
+    Tests [[REQ-SRC-010]].
+    """
+    with pytest.raises(ConfigError, match="has no 'id_pattern'"):
+        load_source(tmp_path, id_pattern=None)
+
+
+def test_an_id_pattern_that_does_not_compile_is_refused(tmp_path: Path) -> None:
+    """A source whose `id_pattern` is not a valid regular expression is refused, saying so.
+
+    Tests [[REQ-SRC-010]].
+    """
+    with pytest.raises(ConfigError, match="invalid id_pattern"):
+        load_source(tmp_path, id_pattern="R-(")

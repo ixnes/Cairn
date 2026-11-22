@@ -66,8 +66,10 @@ class RuleError(ValueError):
 
 
 def level_for(rules: tuple[Rule, ...], relation: Relation, end: End) -> Level:
-    """Return what a change at one end of a link with this relation does: the strongest level of the rules that watch
-    that end, or `none` if no rule does."""
+    """Return what a change at one end of a link with this relation does.
+
+    That is the strongest level of the rules that watch that end, or `none` if no rule does.
+    """
     levels = [rule.level for rule in rules if rule.relation is relation and end in rule.watches]
     for level in (Level.SUSPECT, Level.WARN):
         if level in levels:

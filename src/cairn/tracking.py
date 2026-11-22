@@ -63,9 +63,11 @@ class TrackedLink:
 
     @property
     def key(self) -> LockKey:
+        """The link's downstream end, upstream end and relation, as the lock file keys it."""
         return (self.downstream, self.upstream, self.relation)
 
     def __str__(self) -> str:
+        """Return the link as `downstream relation upstream`."""
         return f"{self.downstream} {self.relation.value} {self.upstream}"
 
 
@@ -175,8 +177,9 @@ def assess(graph: Graph, lock: Lock, rules: tuple[Rule, ...]) -> list[ReviewItem
 
 
 def clear(root: Path, graph: Graph, item: ReviewItem, kind: str, reason: str, who: str, today: str) -> None:
-    """Clear a suspect link or a link-set event, recording why it is fine and the version of its cause it was cleared
-    against.
+    """Clear a suspect link or a link-set event.
+
+    Records why it is fine and the version of its cause it was cleared against.
 
     Side effect: changes the item's lock entry and writes a snapshot of the cause. The caller writes the lock file.
 
@@ -272,8 +275,11 @@ def reject(item: ReviewItem, who: str, today: str, note: str) -> None:
 
 
 def text_changes(root: Path, graph: Graph, item: ReviewItem) -> list[TextChange]:
-    """Return, for each changed end of a suspect or warned link, its text at the last review and the text to accept
-    ([[REQ-CLR-005]]). Other items have no text change; their ends are shown as they are."""
+    """Return each changed end of a suspect or warned link, with its text at the last review and now.
+
+    The second text is the one to accept ([[REQ-CLR-005]]). Other items have no text change; their ends are shown as
+    they are.
+    """
     changes = []
     for change in item.changes:
         node = graph.nodes.get(change.node_id)

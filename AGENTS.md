@@ -13,23 +13,26 @@ no longer hold. This file is for coding agents; read it first.
 
 1. [[approach]]: why cairn exists and how its docs, links and tests are meant to be reviewed.
 2. [[spec/index]] (`docs/spec/`): what cairn must do, as requirements with IDs. Before writing or proposing one,
-   read [[requirements]].
-3. [[decisions]]: the history of how it came to be this way, including what was rejected.
-4. [[architecture]]: the parts and how they talk, with a design page per built part (`docs/design/`) saying how it
-   works. Read the design page of a part before changing it.
-5. [[plan]]: which slice is being built and what is out of scope for it.
-6. [[style]]: how code is written.
-7. [[testing]]: how tests are written and laid out.
+   read [[guide/requirements]].
+3. [[architecture]]: the parts and how they talk, with a design page per built part (`docs/design/`) saying how it
+   meets its requirements, why it is built that way and what was rejected. Read the design page of a part before
+   changing it. To see the parts at work, follow a command through them in `docs/traces/`.
+4. [[plan]]: which slice is being built, what is out of scope for it, and what is deferred.
+5. [[style]]: how code is written.
+6. [[testing]]: how tests are written and laid out.
+
+How to use cairn is in `docs/guide/`, and recipes for common tasks in `docs/how-to/`.
 
 ## Rules
 
 1. **The spec is the intent.** Build to it. Code that disagrees with a requirement is a bug in one of the two, and you
    do not settle it silently.
 2. **Intent changes are the owner's decision.** Adding, changing or withdrawing a requirement or a principle
-   ([[approach#principles]]), changing a decision, or relying on an assumption the docs do not state, is flagged to
-   the owner before you do it, or in your reply if you could not ask. Never fold it into a larger change unmarked.
+   ([[approach#principles]]), changing a decision (what a design page says and why), or relying on an assumption the
+   docs do not state, is flagged to the owner before you do it, or in your reply if you could not ask. Never fold it
+   into a larger change unmarked.
    Agents may propose requirements; the owner accepts them.
-   **A test's claim is intent too** ([[decisions#tests-as-intent]]). Changing or removing what a test claims, or
+   **A test's claim is intent too** ([[approach#tests]]). Changing or removing what a test claims, or
    weakening its check so it enforces less than it claims, is an intent change. Never make a failing test pass that
    way: fix the code, or flag the claim.
 3. **Legible code is second only to the spec.** When a choice is between code that is shorter, cleverer, more
@@ -44,7 +47,8 @@ no longer hold. This file is for coding agents; read it first.
 ## Conventions
 
 - Links are `[[target]]`: a requirement ID (`[[REQ-LNK-001]]`), a code node (`[[src/cairn/graph.py::Graph]]`) or a doc
-  page or section (`[[decisions#rules]]`). See [[spec/links]].
+  page or section (`[[approach#tests]]`). See [[guide/links]].
+
 - Code links to the requirements it implements in its docstrings. A test's docstring starts with its claim, in a
   paragraph of its own, then links the requirements it tests ([[testing#claims]]).
 - Each module's docstring ends with a `Design:` line linking the design page or section that explains it.

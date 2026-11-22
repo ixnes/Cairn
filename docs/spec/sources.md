@@ -2,13 +2,31 @@
 
 ### Sources are declared in the config {#REQ-SRC-001}
 
-Requirements come from sources declared in `cairn.toml`. Each source has an ID, a path (a folder or a file, relative to
-the repository root), a mode and an ID pattern (a regular expression that requirement IDs in the source match in full).
+Requirements come from sources declared in `cairn.toml`. Cairn uses the nearest `cairn.toml` at or above the folder it
+runs in. When there is none, or it is not valid TOML, cairn stops and says why. A `cairn.toml` whose content cannot be
+used, as the requirements below say, also stops cairn, with a message naming what is wrong.
 
-### Source modes {#REQ-SRC-002}
+#### Source ID {#REQ-SRC-007}
+refines: [[REQ-SRC-001]]
 
-A source's mode is `read-only` or `editable`. Requirements in either mode can be the target of any link. Only
-requirements in an editable source can be changed in the repository.
+Each `[[source]]` has an `id`. A source without one, or with the same `id` as another source, is refused.
+
+#### Source path {#REQ-SRC-008}
+refines: [[REQ-SRC-001]]
+
+Each `[[source]]` has a `path`: a folder or a file, relative to the folder that holds `cairn.toml`. Every file under it
+belongs to the source. A source without a `path`, or whose path does not exist, is refused.
+
+#### Source mode {#REQ-SRC-002}
+refines: [[REQ-SRC-001]]
+
+Each `[[source]]` has a `mode`: `read-only` or `editable`. A source without a mode, or with any other, is refused.
+
+#### Source ID pattern {#REQ-SRC-010}
+refines: [[REQ-SRC-001]]
+
+Each `[[source]]` has an `id_pattern`: a regular expression that the IDs of the requirements in the source match in
+full. A source without one, or whose pattern is not a valid regular expression, is refused.
 
 ### Read-only sources are not edited in place {#REQ-SRC-003}
 

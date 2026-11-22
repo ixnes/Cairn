@@ -5,7 +5,7 @@ revision, so there is one way of reading files. The two graphs are then compared
 and tests by their content, and tracked links by their ends and relation. Other code is not compared, because
 [[REQ-QRY-020]] reports intent, and a code change shows up as a link added or removed, or later as a suspect.
 
-Implements [[REQ-QRY-020]].
+Implements [[REQ-QRY-020]] and [[REQ-QRY-021]].
 Design: [[design/diff]]
 """
 

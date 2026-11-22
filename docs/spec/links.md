@@ -45,17 +45,30 @@ A reference is checked by [[REQ-LNK-004]] and has no fingerprint, rule or cleara
 
 ### Relations are inferred from position {#REQ-LNK-007}
 
-A link without an explicit relation gets one from where it is written:
+A link without an explicit relation gets one from where it is written, as the requirements below say. A link written
+anywhere else, including one in code that points at anything but a requirement, is a reference.
 
-| Where the link is written | Relation |
-|---|---|
-| Attached to a code anchor that is not a test ([[REQ-ANC-002]]), pointing at a requirement | `implements` |
-| Attached to a test, pointing at a requirement | `tests` |
-| On a `refines:` field line | `refines` |
-| On an `explains:` field line, or a `Design:` line in a module docstring | `explains` |
-| Anywhere else, including a code anchor pointing at anything but a requirement | reference |
+#### Code that links a requirement implements it {#REQ-LNK-016}
+refines: [[REQ-LNK-007]]
 
-A link on a field line or a `Design:` line whose relation cannot hold between its two nodes is an error.
+A link attached to a code anchor that is not a test ([[REQ-ANC-002]]), pointing at a requirement, is `implements`.
+
+#### A test that links a requirement tests it {#REQ-LNK-017}
+refines: [[REQ-LNK-007]]
+
+A link attached to a test ([[REQ-LNK-009]]), pointing at a requirement, is `tests`.
+
+#### Field lines give their relation {#REQ-LNK-018}
+refines: [[REQ-LNK-007]]
+
+A link on a `refines:` field line is `refines`, and a link on an `explains:` field line is `explains`. A link on either
+whose relation cannot hold between its two nodes is an error.
+
+#### A Design: line explains its module {#REQ-LNK-019}
+refines: [[REQ-LNK-007]]
+
+A link on a `Design:` line in a module docstring is `explains`. A link on it whose relation cannot hold between its two
+nodes is an error.
 
 ### Explicit relation {#REQ-LNK-008}
 

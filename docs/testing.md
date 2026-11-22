@@ -1,14 +1,12 @@
 # Testing
 
 How cairn's tests are laid out and how to review them. The reasons are in [[approach#tests]] and
-[[decisions#tests-as-intent]].
-
-Note: The tests written in slice 1 predate these rules and are being reworked to them ([[plan#tests-as-claims]]).
+[[approach#tests]].
 
 ## Reviewing the tests {#review}
 
 Do not start from the test files. Start from a requirement: `uv run cairn show REQ-LNK-007` lists the tests linked to
-it, and, once [[REQ-QRY-016]] is built, their claims. It also lists the design section that explains the
+it with the claim of each ([[REQ-QRY-016]]). It also lists the design section that explains the
 requirement: read that first, so you know the story of the code the tests call. Then:
 
 1. Read the claims. Together they should say exactly how the requirement behaves. A missing case is a missing sentence.

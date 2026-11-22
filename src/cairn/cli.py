@@ -13,10 +13,10 @@ Commands:
     cairn accept <a> <b>    Accept a link that is ready for review (or every one under `--cause`).
     cairn reject <a> <b>    Reject a link's clearance, with a note.
 
-Implements [[REQ-LNK-004]] (the `check` command), [[REQ-QRY-020]] (the `diff` command), [[REQ-QRY-011]]
-(`impact`), [[REQ-QRY-012]] (`status`), [[REQ-RUL-005]] (`explain`), [[REQ-CLR-001]] (`clear`) and [[REQ-CLR-004]]
-(`review`, `accept`, `reject`), the `cairn show` command of [[plan#slice-1]] and the `cairn lsp` command of
-[[plan#slice-1b]].
+Implements [[REQ-LNK-004]] (the `check` command), [[REQ-QRY-020]] and [[REQ-QRY-021]] (the `diff` command),
+[[REQ-QRY-011]] (`impact`), [[REQ-QRY-012]] (`status`), [[REQ-RUL-005]] (`explain`), [[REQ-CLR-001]] (`clear`) and
+[[REQ-CLR-004]] (`review`, `accept`, `reject`), the `cairn show` command of [[plan#slice-1]] and the `cairn lsp`
+command of [[plan#slice-1b]].
 Design: [[design/graph#commands]]
 """
 

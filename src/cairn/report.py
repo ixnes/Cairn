@@ -74,8 +74,11 @@ def format_impact(graph: Graph, rules: tuple[Rule, ...], node_id: str) -> str:
 
 
 def format_review(root: Path, graph: Graph, items: list[ReviewItem], cause: str | None = None) -> str:
-    """Return the text of `cairn review`: what is ready for review, grouped by cause, with each cause's change shown
-    once ([[REQ-CLR-005]], [[REQ-CLR-006]])."""
+    """Return the text of `cairn review`.
+
+    It lists what is ready for review, grouped by cause, with each cause's change shown once ([[REQ-CLR-005]],
+    [[REQ-CLR-006]]).
+    """
     ready = [item for item in items if item.state is ItemState.READY]
     if cause is not None:
         ready = [item for item in ready if item.cause == cause]

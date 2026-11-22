@@ -2,7 +2,8 @@
 
 The config names the docs root and declares the sources that requirements come from.
 
-Implements [[REQ-SRC-001]], [[REQ-SRC-002]], and the overlap rule of [[REQ-SRC-004]].
+Implements [[REQ-SRC-001]], [[REQ-SRC-002]], [[REQ-SRC-007]], [[REQ-SRC-008]], [[REQ-SRC-010]], and the overlap rule of
+[[REQ-SRC-004]].
 Design: [[design/reading#config]]
 """
 
@@ -135,6 +136,9 @@ def _read_source(entry: dict[str, str], root: Path) -> Source:
     for key in ("id", "path", "mode", "id_pattern"):
         if key not in entry:
             raise ConfigError(f"a [[source]] in {CONFIG_FILE_NAME} has no {key!r}")
+        # TOML can hold numbers, lists and tables too; every source field is text.
+        if not isinstance(entry[key], str):
+            raise ConfigError(f"a [[source]] in {CONFIG_FILE_NAME} has {key} = {entry[key]!r}, which is not text")
 
     source_id = entry["id"]
     try:

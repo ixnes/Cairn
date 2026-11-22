@@ -1,0 +1,72 @@
+# Writing links
+
+How to link requirements, docs, code and tests. The rules are in [[spec/links]] and [[spec/anchors]]; how cairn reads
+them is in [[design/reading]] and [[design/graph]].
+
+## The syntax {#syntax}
+
+A link is `[[target]]`, the same in Markdown, docstrings and comments. The target says what it points at by its shape:
+
+| Target | Example | Points at |
+|---|---|---|
+| A requirement ID | `[[REQ-LNK-007]]` | a requirement |
+| A path with `::` | `[[src/cairn/graph.py::Graph.resolve]]` | a class, function or method |
+| A path to a code file | `[[src/cairn/graph.py]]` | a module |
+| A page, under the docs root, without `.md` | `[[design/graph]]` | a doc page |
+| A page and an anchor | `[[design/graph#merging]]` | a doc section |
+| An anchor alone | `[[#merging]]` | a section of the same page |
+
+An anchor is the heading's explicit `{#id}` if it has one, otherwise the slug MkDocs would make. Give a section an
+explicit ID when other pages link to it, so renaming the heading does not break the links. Link syntax inside
+backticks or a code block is an example, not a link.
+
+## What a link means {#relations}
+
+Most links need no relation written; cairn infers it from where the link is:
+
+| Write it | Relation |
+|---|---|
+| In a docstring or comment of code, pointing at a requirement | `implements` |
+| In a test's docstring, pointing at a requirement | `tests` |
+| On a `refines:` line under a requirement | `refines` |
+| On an `explains:` line under a doc section, or a `Design:` line in a module docstring | `explains` |
+| Anywhere else | a reference, checked for existence only |
+
+Only tracked links (the four relations) are watched for changes. Write `[[target]]{relation}` only when inference gives
+the wrong answer; it should be rare.
+
+## Where to put links in code {#code}
+
+- **The module docstring** says which requirements the module implements and ends with a `Design:` line naming its
+  design page or section.
+- **A function or class docstring** links the requirements it implements when it is narrower than its module's.
+- **Link where a rule is decided**, not everywhere its effects flow: a line is governed by every anchor around it,
+  innermost first, so a link on a class covers its methods.
+- A comment block directly above a definition belongs to that definition; a comment at the end of a line of code
+  belongs to the function around it.
+
+## Tests {#tests}
+
+A test's docstring starts with its **claim**, one sentence on its own, then links the requirements it tests:
+
+```python
+def test_a_design_line_that_links_a_requirement_is_an_error() -> None:
+    """A `Design:` line that links a requirement is an error, because only a doc can explain.
+
+    Tests [[REQ-LNK-007]].
+    """
+```
+
+A test that no requirement asks for says `Internal:` and why, in place of the links. A test that does neither is an
+error. See [[testing#claims]].
+
+## Docs {#docs}
+
+A design section that explains requirements says so on an `explains:` line directly under its heading:
+
+```markdown
+### Merging links written twice {#merging}
+explains: [[REQ-LNK-010]]
+```
+
+Then `cairn show REQ-LNK-010` lists it first, so a reviewer reads the story before the code and tests.

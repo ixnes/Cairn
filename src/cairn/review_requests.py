@@ -1,5 +1,6 @@
-"""The review panel's requests to the language server: what waits for review, the texts to compare, and accepting or
-rejecting.
+"""The review panel's requests to the language server.
+
+They return what waits for review and the texts to compare, and accept or reject.
 
 Each function takes the repository's config and current graph and returns plain JSON-ready values, so the language
 server only registers them. They read `cairn.lock` on every call, so a clearance made from the command line shows up
@@ -54,8 +55,10 @@ def review_items(config: Config, graph: Graph) -> list[dict[str, Any]]:
 
 
 def link_detail(config: Config, graph: Graph, first: str, second: str, relation: str | None) -> dict[str, Any]:
-    """Return everything the review page shows for one link: the link, both ends' text, the change to review as diff
-    lines, why it waits, and the other links under the same cause.
+    """Return everything the review page shows for one link.
+
+    That is the link, both ends' text, the change to review as diff lines, why it waits, and the other links under the
+    same cause.
 
     Raises:
         TrackingError: No link between the two nodes waits for anyone.
@@ -211,8 +214,10 @@ def _end_detail(graph: Graph, end: str, where: dict[str, Any]) -> dict[str, Any]
 
 
 def _diff_lines(before: str | None, after: str) -> list[dict[str, Any]]:
-    """Return a diff as tagged lines (`same`, `removed`, `added`), with long unchanged stretches folded into one
-    `folded` line that says how many lines it stands for."""
+    """Return a diff as tagged lines (`same`, `removed`, `added`).
+
+    Long unchanged stretches are folded into one `folded` line that says how many lines it stands for.
+    """
     old = (before or "").splitlines()
     new = after.splitlines()
     lines: list[dict[str, Any]] = []

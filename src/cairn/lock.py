@@ -82,6 +82,7 @@ class LockEntry:
 
     @property
     def key(self) -> LockKey:
+        """The entry's downstream end, upstream end and relation, which identify its link."""
         return (self.downstream, self.upstream, self.relation)
 
     def fingerprints(self) -> list[str]:

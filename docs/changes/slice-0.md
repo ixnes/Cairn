@@ -13,7 +13,7 @@ particular [[REQ-USE-002]] (what cairn's outputs are not).
 
 ## Decisions
 
-The decisions from the design conversation are in [[decisions]] (1 to 22). These were made while writing this slice
+The decisions from the design conversation are in `docs/decisions.md` (1 to 22). These were made while writing this slice
 and were not discussed:
 
 1. **Rules use upstream and downstream, not the written source and target** ([[REQ-RUL-002]]). The same relation can
@@ -38,20 +38,20 @@ and were not discussed:
 12. **Links inside Markdown code spans and code blocks are ignored** ([[REQ-LNK-011]]), so docs can show link syntax.
     Found by the hand check in Verification: the only two "broken" links were examples in backticks.
 13. **Eval corpora are public open-source projects**: attrs, packaging and pydantic, pinned in `evals/corpora.toml`
-    ([[decisions#evals]]). They replace a private project, so runs are reproducible and nothing private is in
+    ([[design/queries#evals]]). They replace a private project, so runs are reproducible and nothing private is in
     the repository. Chosen because they are Python, already cross-reference code from their docs, and cover small,
     spec-driven and large.
-14. **Evals are deferred** (owner's decision; [[decisions#evals]], [[plan#evals]]). Reverses part of 13: converting the
+14. **Evals are deferred** (owner's decision; [[design/queries#evals]], [[plan#evals]]). Reverses part of 13: converting the
     corpora's cross-references would give only doc-to-code references, which cannot test items, `tests` links or
     suspects. A fair eval needs a linking pass, tasks replayed from real history, and three arms. It waits until cairn's
     own repository is a useful first corpus. The query slice keeps the queries, the MCP server and the query log;
     the eval harness moves to a "Later" row. `evals/corpora.toml` now lists candidates, packaging first.
-15. **Suspects before queries** (owner's decision, answering open question 4; [[decisions#slices]], [[plan]]). Slice 2
+15. **Suspects before queries** (owner's decision, answering open question 4; [[plan#slices]], [[plan]]). Slice 2
     is now suspects and slice 3 queries. The command registry ([[REQ-QRY-001]]) moves into the suspects slice, since
     `status`, `explain`, `clear` and `impact` are its first commands; the MCP server in the query slice exposes them as
-    well. References to slice numbers in decisions 10 and 14 above, in [[decisions#clearance]] and in `cairn.toml` now
+    well. References to slice numbers in decisions 10 and 14 above, in [[design/tracking#clearance]] and in `cairn.toml` now
     name the slice instead of its number.
-16. **Legible code is second only to the spec** (owner's decision; [[decisions#legibility]]). The rules are in
+16. **Legible code is second only to the spec** (owner's decision; [[style#priority]]). The rules are in
     [[style]], `AGENTS.md` carries the priority as rule 3, and slice 1 sets up Ruff and a type checker to enforce what
     tools can. The specific rules in [[style]] (shape, names, types, comments, dependencies, tests) are my drafting of
     the priority and need the owner's reading.
@@ -60,7 +60,7 @@ and were not discussed:
     regions, in the breadth slice.
 18. **Snapshot walkthrough before slice 2** (owner's request; [[plan#before-slice-2]]). The owner has not yet gone
     through the snapshot design, so the plan stops for it before suspects code is written.
-19. **No external corpora** (owner's decision; [[decisions#evals]], [[plan#evals]]). Reverses 13 and the corpus
+19. **No external corpora** (owner's decision; [[design/queries#evals]], [[plan#evals]]). Reverses 13 and the corpus
     list in 14: `evals/corpora.toml` is removed. Projects that do not use cairn would have to be linked by us first,
     which measures our linking more than cairn. The eval will run on cairn's own repository once it has some size;
     external corpora wait until cairn is adopted in a project.
@@ -69,7 +69,7 @@ and were not discussed:
 
 - Repository: `git init`, uv package project `cairn` (Python 3.11+, entry point `cairn` prints that nothing is
   implemented), `.gitignore`.
-- Docs: [[decisions]], [[spec/index]] and nine spec pages, [[architecture]], [[plan]], [[style]], this page.
+- Docs: `docs/decisions.md`, [[spec/index]] and nine spec pages, [[architecture]], [[plan]], [[style]], this page.
 - Config: `cairn.toml` with one editable source, `spec`.
 - `AGENTS.md`, `README.md`.
 

@@ -13,7 +13,14 @@ it, slowly.
 Cairn's approach is a way to make up for that loss. Each piece of an author's unwritten context gets something written
 in its place, the pieces are linked, and cairn tells you when a link may no longer hold. The written intent then
 organizes the review of the code; it does not replace it. The tool supports the approach; the approach is the point.
-See [[decisions#approach]].
+
+The same holds for any reader who arrives cold: a new colleague, a reviewer, or a coding agent with no memory of earlier
+sessions. Docs written once fall out of step with the code and are then believed; linked docs that cairn checks do not
+drift silently, and agents can follow the links instead of grepping and reading unrelated files. The person who
+delegated the writing is the reader cairn is built around.
+
+Cairn builds on established documentation conventions: one design doc per part, `[[links]]` checked by a tool, a change
+page per branch. It adds a requirements layer above them, suspect links, and a query layer for agents.
 
 ## What stands in for the author's context {#stand-ins}
 
@@ -22,13 +29,24 @@ See [[decisions#approach]].
 | What it is for, and what it must never be | Principles ([[#principles]]) |
 | What it is supposed to do | Requirements ([[spec/index]]) |
 | How it works, and why it is shaped this way | Design docs, one per part ([[architecture#parts]]) |
-| What was tried and dropped | The history in [[decisions]], with its reversals |
+| What was tried and dropped | The rejected alternatives in each design doc, and the reversals on the change pages |
 | The cases you thought through | The claims of the tests ([[#tests]]) |
 | Where to look when something breaks | The link graph |
 | Knowing that it still matches what you meant | Suspect links and the review of their clearances |
 | What changed while you were not watching | Change pages and their intent changes (`docs/changes/`) |
 | Confidence that the whole thing works | End-to-end tests |
 | Knowing what you did not test | Declared limits (`tested-by:`) and reported gaps ([[#limits]]) |
+
+## Requirements, design docs and change pages {#layers}
+
+Requirements are the primary intent: each states one thing that must be true, and nothing else. Explanation does not
+live in a requirement. How the code meets a requirement, why it is built that way and what was rejected live in the
+design doc of the part that implements it, linked with `explains:`. A fact may appear in a requirement and in a design
+doc when one links the other; the design doc restates it to tell the story, not as a second statement of intent.
+
+A change page (`docs/changes/`) is the history of one branch: what intent changed, what was decided, and what was run.
+Its entries are never deleted; a reversal is added beside an entry. When a decision on a change page is still how
+cairn works, its substance belongs in a design doc too, so a reader does not have to read history to learn the present.
 
 ## Review is organized by intent {#review-intent}
 
@@ -52,7 +70,12 @@ and forth between four questions:
 The first two questions are plain language, and only the person steering the work can answer them. The last two are
 narrower and can be shared with another reviewer, an agent or tooling, but not handed off entirely.
 
+Rejected: reviewing intent *instead of* code. The reviewer still has to be able to explain the code, find cases nobody
+covered, catch a second mechanism built beside an existing one, and disagree with how something was built when it meets
+every requirement.
+
 ## Tests are the most detailed layer of intent {#tests}
+explains: [[REQ-QRY-016]], [[REQ-QRY-018]], [[REQ-LNK-014]], [[REQ-LNK-015]]
 
 Tests are not only checks that the code works. A test's **claim**, written where the test's language puts a
 description (in Python, the first paragraph of the docstring), states one detail of required behavior, and the test
@@ -82,13 +105,32 @@ and in the user's words; unit claims pin down one part. End-to-end tests are now
 layer of claims can be executable too. Here, end-to-end means the outer boundary of this repository; testing that
 needs more than this repository is declared ([[#limits]]). How cairn's own tests are laid out is in [[testing]].
 
+A test that links no requirement is allowed only on purpose. Some are wanted, such as a unit test of a helper no
+requirement mentions, so such a test is marked internal with its reason, and a test that is neither linked nor marked
+is an error ([[REQ-LNK-014]]). Turning a test that linked a requirement into an internal one removes a claim from under
+that requirement, so it is an intent change.
+
+Rejected: treating tests only as checks of the code. Reviewers then have to read test code to learn what behavior is
+required, which is the barrier claims remove. Also rejected, for now: giving claims IDs of their own, which would
+duplicate each test's name and make every claim a link to maintain.
+
 ## Principles {#principles}
+explains: [[REQ-FMT-011]], [[REQ-LNK-013]], [[REQ-LCK-004]], [[REQ-QRY-019]]
 
 A **principle** is intent the owner holds about the software that no test can show: what it is for, what it must never
 be, how it should feel to use. Principles live in design docs, beside the explanation that gives them meaning, and are
 marked `kind: principle` ([[REQ-FMT-011]]). They are not tested and are never a gap. A principle does not
 have to be linked to anything; a requirement that exists to serve one says so with `refines`, and is reviewed when the
-principle changes. Changing a principle is an intent change. See [[decisions#principles]].
+principle changes. Changing a principle is an intent change, and cairn reports it until it is reviewed. Agents are
+shown principles before they work. The direction is the same as refinement between requirements: the principle is
+upstream.
+
+Some intent cannot be tested, such as what cairn is for, yet it is among the most important intent the owner holds.
+Kept as requirements, such statements could never be implemented or tested and would be gaps forever ([[#limits]]);
+as principles they stay deliberate to change without pretending to be testable.
+
+Rejected: a `kind: goal` for requirements satisfied by refinement. It keeps untestable statements in the spec, where
+everything else can be tested, and makes every project sort its requirements that way.
 
 Cairn's own principles follow. They will carry `kind: principle` once [[REQ-FMT-011]] is built.
 
@@ -108,20 +150,48 @@ Cairn works in any git repository. It does not depend on the project's build sys
 supports a project's languages through language adapters.
 
 ## Limits are declared, not hidden {#limits}
+explains: [[REQ-FMT-010]], [[REQ-FP-005]], [[REQ-QRY-017]]
 
 A repository is not a complete, self-testing artifact. Some requirements can only be tested when the whole system is put
 together, some are checked by hand, and some are not tested at all. Each requirement says which: tests here link to it,
 or a `tested-by:` field says how it is tested otherwise. Requirements whose refinements are all tested or declared count
-too. A requirement that is none of these is a gap, and cairn reports it. Changing a declaration is an intent change,
-like changing a claim. See [[decisions#declared-limits]].
+too, because some requirements can only be tested through their refinements, such as "every language adapter does X"
+with one tested refinement per language. A requirement that is none of these is a gap, and cairn reports it. Cairn
+cannot tell whether anything is tested enough; that is left to review.
+
+A declaration is honest about a limit; a gap is a limit nobody acknowledged. Because a declaration can also be used to
+silence a gap, it is part of the requirement's fingerprint: changing one is an intent change, like changing a claim,
+and makes the requirement's links suspect. Cairn does not judge where or how the testing happens: a URL to another
+repository's suite, a manual protocol in a QMS and "not tested: needs hardware we do not have" are all valid.
 
 ## Beyond one repository {#beyond}
+explains: [[REQ-SRC-006]], [[REQ-LNK-012]], [[REQ-EDT-006]]
 
 Cairn does not assume how a project splits its repositories or organizes its requirements. Each repository's link graph
 stands on its own. When one component depends on how another behaves, the other's requirements are copied in as a
 pinned, foreign source, and a requirement here `relies-on` them; updating the pin is how a change crosses over, as
 suspect links to review. Several repositories open together can be navigated as one workspace, but each keeps its own
-reviews. This is the least tried part of the approach. See [[decisions#mechanisms]].
+reviews. A system repository with the system requirements and the full end-to-end setup is one good way to work, and
+nothing in cairn requires it: cairn offers mechanisms, not a structure.
+
+Rejected: live links into another repository (`[[other-repo:REQ-X]]`), which make checking depend on another
+repository's current state; and one link graph over a whole workspace with suspicion crossing repositories, which ties
+every repository's review to every other's and leaves unclear whose lock file records a review.
+
+This is the least tried part of the approach. It was worked out in conversation, without a multi-repository project to
+test it on, and aims to be light and to constrain nothing. Expect it to change once it is used in earnest.
+
+## Plain vocabulary {#vocabulary}
+explains: [[REQ-USE-005]]
+
+Cairn is meant to be usable in regulated settings, such as medical device software, as a development aid whose outputs
+are not quality records ([[#not-quality-records]]). So, where it is reasonable, it avoids regulated terms: *review*
+rather than *approval*, *link graph* rather than *traceability*, and the relation `tests` rather than `verifies`.
+*Requirement* stays, because renaming it would confuse more than it helps.
+
+Requirements were first called *items* (`REQ-ITM`). The owner found that unintuitive, so they are requirements
+everywhere, and the area is `REQ-FMT`.
+
 
 ## What cairn does about it {#cairn}
 

@@ -1,24 +1,32 @@
 # The Python adapter
 
-How cairn reads a Python file: its module, classes, functions and methods, which of them are tests, and which code
-anchor each link in a docstring or comment belongs to. It is the first language adapter; others will follow the same
-shape ([[decisions#tree-sitter]] says why the parsing library is tree-sitter).
+How cairn reads a Python file: its module, classes, functions and methods, which of them are tests, what each test
+claims, and which code anchor each link in a docstring or comment belongs to. It is the first language adapter; others
+will follow the same shape ([[how-to/add-a-language-adapter]]), and [[architecture#tree-sitter]] says why the parsing
+library is tree-sitter.
 
 ## The story {#story}
 
 [[src/cairn/adapters/python.py::read_python]] parses the file with tree-sitter into a syntax tree ([[#tree-sitter]]).
 The file itself is a **module** node, named by its path. Walking the tree, every class, function and method becomes a
 **symbol** node named `path::Qualified.name` ([[#symbols]]). A function whose name starts with `test` in a test file is
-also marked as a **test** ([[#tests]]). Then the adapter collects links: those in each docstring belong to the symbol or
-module the docstring documents, and those in comments are attached by a few rules about where the comment sits
+also marked as a **test** ([[#tests]]), and its docstring gives its **claim** and, if it has one, its **internal mark**
+([[#claims]], [[#internal]]). Then the adapter collects links: those in each docstring belong to the symbol or module
+the docstring documents, and those in comments are attached by a few rules about where the comment sits
 ([[#attachment]]). The result is a parsed file like the Markdown reader's ([[design/reading#parsed-file]]), every link
 with the context `code anchor`, or `Design:` for a design line ([[#design-lines]]).
+
+Where to start reading the code:
+
+- [[src/cairn/adapters/python.py::read_python]]: the whole adapter in one function, calling the steps below in order.
+- [[src/cairn/adapters/python.py::_collect_symbols]] and [[src/cairn/adapters/python.py::_anchor_for_comment]]: the two
+  parts with rules worth reading closely.
+- `tests/test_python_adapter.py`: each rule below as a small example.
 
 ## tree-sitter in brief {#tree-sitter}
 
 Tree-sitter is a parsing library: given a grammar for a language (the `tree_sitter_python` package) and source text, it
-returns a syntax tree. Cairn uses it because it is one library with one API for every language, so later adapters will
-look like this one, and because it does not fail on code with syntax errors. For this snippet:
+returns a syntax tree. For this snippet:
 
 ```python
 @property
@@ -60,7 +68,9 @@ The adapter uses six things from the API:
 Python has no "docstring" node: a docstring is a body whose first statement is a bare string, and
 [[src/cairn/adapters/python.py::_docstring_of_block]] checks exactly that.
 
-## Symbols and their IDs {#symbols}
+## How the code meets its requirements {#how}
+
+### Symbols and their IDs {#symbols}
 explains: [[REQ-ANC-001]], [[REQ-LNK-003]]
 
 [[src/cairn/adapters/python.py::_collect_symbols]] walks down the tree. A `decorated_definition` is unwrapped to the
@@ -69,7 +79,7 @@ still counts as directly above the definition. Each body is walked again with th
 a method is `Class.method` and a function nested in it is `Class.method.inner`, not Python's `<locals>` form. A symbol's
 lines run from its first decorator to the end of its body; a module's run over the whole file.
 
-## Names defined more than once {#same-name}
+### Names defined more than once {#same-name}
 explains: [[REQ-ANC-001]]
 
 A property and its setter, `@overload` stubs, or a function defined in both branches of an `if` share one qualified
@@ -77,7 +87,7 @@ name. They are one symbol: its lines run from the start of the first definition 
 docstrings of all of them, and a comment block above any of them attaches to it. A method written between two of the
 definitions is still its own, innermost symbol, so its lines are not claimed by the outer one.
 
-## Where links attach {#attachment}
+### Where links attach {#attachment}
 explains: [[REQ-ANC-002]]
 
 A link in a docstring belongs to the module or symbol whose docstring it is. A link in a comment is attached by
@@ -91,7 +101,7 @@ A link in a docstring belongs to the module or symbol whose docstring it is. A l
 
 Which anchors govern a given line, innermost first, is answered by the graph ([[design/graph#anchors-at]]).
 
-## Tests {#tests}
+### Tests {#tests}
 explains: [[REQ-LNK-009]]
 
 A symbol is a test when it is a function or method whose name starts with `test`, in a file named `test_*.py` or
@@ -99,15 +109,56 @@ A symbol is a test when it is a function or method whose name starts with `test`
 its links mean: a test's link to a requirement is `tests`, any other code's is `implements`
 ([[design/graph#relations]]).
 
-## Design lines {#design-lines}
+### A test's claim {#claims}
+explains: [[REQ-QRY-018]]
+
+A test's claim is the first paragraph of its docstring: the lines before the first blank line, stripped and joined with
+single spaces, so a claim wrapped over two lines reads as one sentence. [[src/cairn/adapters/python.py::claim_of]] works
+it out from the docstring's text, and the adapter stores it on the test's node. A test with no docstring has no claim.
+Only tests get a claim; other symbols keep their docstring as text and nothing more.
+
+### Internal tests {#internal}
+explains: [[REQ-LNK-015]]
+
+A test is marked internal by a paragraph of its docstring that starts with `Internal:`. The rest of the paragraph is
+the reason, and the adapter keeps it on the test's node ([[src/cairn/adapters/python.py::internal_reason_of]]). A mark
+with nothing after `Internal:` is an error at the test, because the reason is what makes the mark deliberate. The
+mark can be any paragraph but the first, which is the claim; by convention it is where the requirement links would be
+([[testing#claims]]).
+
+### Design lines {#design-lines}
 
 A line in a module's docstring that starts with `Design:` names the doc that explains the module, and its links get the
 context `Design:`, which the graph reads as `explains`. Every module in `src/cairn/` has one, pointing at its section in
 these design pages.
 
-## Where to start reading the code {#code}
+## Why it is built this way {#why}
 
-- [[src/cairn/adapters/python.py::read_python]]: the whole adapter in one function, calling the steps above in order.
-- [[src/cairn/adapters/python.py::_collect_symbols]] and [[src/cairn/adapters/python.py::_anchor_for_comment]]: the two
-  parts with rules worth reading closely.
-- `tests/test_python_adapter.py`: each rule above as a small example.
+**Anchors are nested.** A link attaches to the module, a symbol or (later) a region, and a line is governed by every
+anchor that encloses it, innermost first. So a link on a class means the whole class sits under that intent.
+Granularity is about navigation (which intents govern the line being edited) more than fingerprints, because suspicion
+flows downward ([[design/tracking#rules]]). The guidance is to link where a rule is decided, not everywhere its effects
+flow.
+
+**Symbols are named by qualified name, not Python's `<locals>` form**, so the ID reads as the code does and stays
+stable when a function's body changes.
+
+**One symbol for a name defined twice.** A property and its setter are one thing to a reader; two nodes with one ID
+would be a duplicate-ID error on correct code.
+
+**The claim is the first paragraph, not a field.** Python already has a place for a test's description, and pytest
+and editors show it. A separate `Claim:` line would duplicate it.
+
+## Traps {#traps}
+
+- tree-sitter counts rows from 0; the adapter adds 1 everywhere it makes a [[src/cairn/model.py::Location]].
+- A comment after code on the same line never attaches to the definition below it, even when that definition follows
+  directly.
+- A module's fingerprint covers the whole file, so it changes on almost any edit ([[design/tracking#fingerprints]]).
+- A docstring's first line starts at its own column in the file; later lines start at column 0. Link columns are
+  computed that way so the editor marks the right characters.
+
+## Testing {#testing}
+
+`tests/test_python_adapter.py` gives each rule above as a small Python file written in the test, and checks the nodes
+and links the adapter returns.

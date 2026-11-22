@@ -21,7 +21,7 @@ tests are linked, and its own repository passes `cairn check` with no errors and
 3. **"Requirement", not "item".** The spec, docs and code called requirements *items* since slice 0. The owner found
    the word unintuitive and asked for the rename. Every use of "item" is now "requirement", the `REQ-ITM` area is now
    `REQ-FMT` (after [[spec/format]]), and the node kind is `requirement`. No statement changed meaning. See the reversal
-   under [[decisions#requirement-format]].
+   under [[design/reading#why]].
 
 ## Decisions
 
@@ -30,7 +30,7 @@ tests are linked, and its own repository passes `cairn check` with no errors and
    one, it exits with code 2 and says so.
 2. **Markdown outside the docs root is scanned for links but is not a node.** `AGENTS.md` and `README.md` are checked,
    and their links are references with no origin. They cannot be link targets.
-3. **`explains` may link a whole page, not only a section**, so a module can write `Design: [[decisions]]`.
+3. **`explains` may link a whole page, not only a section**, so a module can write `Design: `docs/decisions.md``.
    [[REQ-RUL-002]] only names doc sections; the suspects slice should treat a page like a section there.
 4. **Only ATX headings (`#`) and the `{#id}` form of attributes are read.** Setext headings and `{: #id .class}` are
    not. Both can be added if anyone needs them.
@@ -92,7 +92,7 @@ tests are linked, and its own repository passes `cairn check` with no errors and
   test's docstring names the requirements it tests.
 - **Docs:** [[REQ-LNK-002]] and [[REQ-LNK-007]] (see Intent changes), [[architecture#parts]], `AGENTS.md` (run
   `cairn check` and the tools before committing), `README.md`.
-- **Carried from slice 0:** the decision to drop the external eval corpora ([[decisions#evals]], decision 19 on
+- **Carried from slice 0:** the decision to drop the external eval corpora ([[design/queries#evals]], decision 19 on
   [[changes/slice-0]]) was made after the slice 0 commit and is committed on this branch.
 
 ## Verification

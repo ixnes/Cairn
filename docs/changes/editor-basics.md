@@ -27,7 +27,7 @@ page, change pages and docstrings.
    after finding there was nothing between [[architecture]] and the code to read before the tests. Each built part
    has a page in `docs/design/` ([[design/reading]], [[design/python]], [[design/graph]], [[design/editor]],
    [[design/diff]]); each module's `Design:` line points at its page; [[architecture#parts]] links them;
-   [[approach#stand-ins]] now says design docs stand in for "how it works", with [[decisions]] as the history.
+   [[approach#stand-ins]] now says design docs stand in for "how it works", with `docs/decisions.md` as the history.
    `AGENTS.md` adds them to the reading list, to rule 4 (docs change with behavior) and to the conventions. This
    answers open question 10 on [[changes/approach]].
 
@@ -91,7 +91,7 @@ page, change pages and docstrings.
     server uses them as the diagnostic's range. Other findings, which are about a heading or a field, still cover
     their line. The claim of the language server's diagnostic test was strengthened to match: from "on the line it is
     written on" to "covers the link, not the rest of its line".
-21. **Guidance on writing requirements is in [[requirements]]**, asked for by the owner after noticing that some
+21. **Guidance on writing requirements is in [[guide/requirements]]**, asked for by the owner after noticing that some
     requirements bundle several features: [[REQ-EDT-001]] has 16 tests and 6 `explains` links, and the plan builds it
     across two slices. The page gives the rules (one behavior you could review on its own, what someone observes, a
     handful of claims, built in one slice, structure in refinement), the signs a requirement is too big, and
@@ -111,7 +111,7 @@ page, change pages and docstrings.
 - Tests: `tests/test_navigation.py`, `tests/test_diff.py`, `tests/test_lsp.py`, `tests/lsp_client.py`;
   `tests/support.py` and `tests/test_cli.py` (decision 10).
 - Docs: [[plan]] (slice 1b), [[REQ-EDT-007]], [[REQ-QRY-020]], [[architecture#parts]], `README.md`.
-- Requirements guidance: [[requirements]], linked from [[spec/index]] and `AGENTS.md`; [[plan#docs-restructure]].
+- Requirements guidance: [[guide/requirements]], linked from [[spec/index]] and `AGENTS.md`; [[plan#docs-restructure]].
 - Design docs: [[design/reading]], [[design/python]], [[design/graph]], [[design/editor]], [[design/diff]]; the
   `Design:` line of every module; [[architecture]] (intro, table, layout), [[approach#stand-ins]], `AGENTS.md`,
   [[plan#before-slice-2]], [[testing#review]].

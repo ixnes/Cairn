@@ -16,13 +16,13 @@ tried part of the design.
 
 ## Intent changes
 
-1. **[[decisions#approach]] (decision 24), new.** The person who delegated the writing is the reader cairn is built
+1. **[[approach#review-intent]] (decision 24), new.** The person who delegated the writing is the reader cairn is built
    around, and they review intent, not code. Decided by the owner in conversation.
    **Reversal, after the owner's review of the draft:** not "intent, *not* code". The reviewer still reads the code,
    to explain it, find uncovered cases, catch parallel mechanisms and disagree on engineering grounds. Intent organizes
    the review instead of replacing it. Decision 24 is now "Review is organized by intent", and records the first
    framing as rejected; [[approach#review-intent]], [[testing#review]] and the README were changed to match.
-2. **[[decisions#tests-as-intent]] (decision 25), new.** A test's claim is intent: one claim per test, readable without
+2. **[[approach#tests]] (decision 25), new.** A test's claim is intent: one claim per test, readable without
    the test body, and changing a claim is an intent change. Claims do not get IDs. Decided by the owner in
    conversation.
 3. **`AGENTS.md` rule 2 extended:** changing, removing or weakening a test's claim is an intent change, and a failing
@@ -30,11 +30,11 @@ tried part of the design.
 4. **[[REQ-QRY-016]], proposed, then accepted by the owner, with its refinement [[REQ-QRY-018]].** Wherever cairn shows
    a requirement with its tests, it shows each test's claim. Written into the spec with a note that it is proposed, so
    the docs that mention it have a link that resolves. See open question 1.
-5. **[[decisions#mechanisms]] (decision 26), new.** Cairn offers mechanisms, not a structure: each repository's link
+5. **[[approach#beyond]] (decision 26), new.** Cairn offers mechanisms, not a structure: each repository's link
    graph stands on its own, other repositories' requirements arrive as pinned foreign sources, and a workspace is for
    navigation only. Live links and workspace-wide suspicion are rejected. Marked as the least tried part of the design.
    Agreed with the owner in conversation; the relation name `relies-on` is the owner's.
-6. **[[decisions#declared-limits]] (decision 27), new.** Every requirement is either tested here or says how it is
+6. **[[approach#limits]] (decision 27), new.** Every requirement is either tested here or says how it is
    tested otherwise (`tested-by:`); one with neither is a gap. Changing a declaration is an intent change. Agreed with
    the owner in conversation.
 7. **Proposed, not accepted:** [[REQ-SRC-006]] (foreign sources), [[REQ-LNK-012]] (`relies-on`), [[REQ-FMT-010]]
@@ -42,7 +42,7 @@ tried part of the design.
    [[REQ-QRY-017]] (`status` reports gaps) and [[REQ-EDT-006]] (several repositories in one workspace). Each carries a
    note saying which accepted requirements change if it is accepted. See open question 6. **Accepted by the
    owner**, with [[REQ-QRY-017]] changed first (intent change 12).
-8. **[[decisions#principles]] (decision 28), new.** Intent no test can show becomes a **principle**: a doc section
+8. **[[approach#principles]] (decision 28), new.** Intent no test can show becomes a **principle**: a doc section
    marked `kind: principle`, never tested, never a gap, needing no links. A requirement that serves one `refines` it
    and is reviewed when it changes. Changing a principle is an intent change, and `AGENTS.md` rule 2 now says so.
    Principles are not decisions. Agreed with the owner in conversation: the name, the marker and `refines` are the
@@ -79,7 +79,7 @@ tried part of the design.
    the text before the first blank line, which is structural and matches the Python convention of a summary
    paragraph. Where a claim is written is decided by each language adapter, as [[REQ-LNK-009]] decides what is a test,
    because other ecosystems already have a place for it (`it("…")` in JavaScript test frameworks). Changed in
-   [[REQ-QRY-016]], [[decisions#tests-as-intent]], [[approach#tests]], [[testing#claims]], [[style#tests]], `AGENTS.md`
+   [[REQ-QRY-016]], [[approach#tests]], [[approach#tests]], [[testing#claims]], [[style#tests]], `AGENTS.md`
    and [[plan#tests-as-claims]].
    **Then, at the owner's request:** the Python rule moved out of [[REQ-QRY-016]] into its own requirement,
    [[REQ-QRY-018]], which `refines` it. [[REQ-QRY-016]] now says only that each language adapter decides where a claim
@@ -126,7 +126,7 @@ tried part of the design.
 ## Changes
 
 - New: [[approach]], [[testing]], this page.
-- [[decisions]]: decisions 24 to 28.
+- `docs/decisions.md`: decisions 24 to 28.
 - [[style#tests]]: claim rules.
 - `AGENTS.md`: [[approach]] and [[testing]] in the reading list; the claim rule under rule 2; the test docstring
   convention.

@@ -54,7 +54,7 @@ code harder to read, legibility wins and the exception is explained in a comment
 
 ## Tests {#tests}
 
-Tests are the most detailed layer of intent ([[decisions#tests-as-intent]]); [[testing]] says how they are laid out.
+Tests are the most detailed layer of intent ([[approach#tests]]); [[testing]] says how they are laid out.
 
 - **A test's docstring starts with its claim**, in a paragraph of its own: one detail of required behavior, in the
   project's vocabulary, so that it makes sense without the test body. After a blank line, it links the requirements

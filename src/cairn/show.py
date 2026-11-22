@@ -1,6 +1,7 @@
 """Describing one node and its links, for `cairn show`.
 
-Implements the `cairn show` command of [[plan#slice-1]].
+Implements the `cairn show` command of [[plan#slice-1]], and its part of [[REQ-QRY-016]]: each linked test is shown
+with its claim.
 Design: [[design/graph#commands]]
 """
 
@@ -48,7 +49,10 @@ def describe(graph: Graph, node_id: str) -> str:
         lines.append("")
         lines.append("Links:")
         described = sorted(_describe_link(graph, link, node_id) for link in links)
-        lines.extend(f"  {line}" for line in described)
+        for link_line, claim_line in described:
+            lines.append(f"  {link_line}")
+            if claim_line:
+                lines.append(f"      {claim_line}")
 
     references_in = graph.references_to(node_id)
     if references_in:
@@ -70,14 +74,24 @@ def kind_label(node: Node) -> str:
     return node.kind.value
 
 
-def _describe_link(graph: Graph, link: Link, node_id: str) -> str:
+def _describe_link(graph: Graph, link: Link, node_id: str) -> tuple[str, str]:
+    """Return a link read from one node's side, and the claim of the other end when it is a test ("" otherwise)."""
     other = _other_end(link, node_id)
     if subject_of(graph, link) == node_id:
         label = ACTIVE_LABELS[link.relation]
     else:
         label = PASSIVE_LABELS[link.relation]
     written_at = ", ".join(str(location) for location in link.locations)
-    return f"{label} {other}  (written at {written_at})"
+    return f"{label} {other}  (written at {written_at})", _claim_line(graph.nodes[other])
+
+
+def _claim_line(node: Node) -> str:
+    """Return the line that shows a test's claim, "(no claim)" for a test without one, or "" for any other node."""
+    if not node.is_test:
+        return ""
+    if node.claim is None:
+        return "(no claim)"
+    return f"claim: {node.claim}"
 
 
 def subject_of(graph: Graph, link: Link) -> str:

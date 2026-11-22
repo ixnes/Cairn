@@ -35,7 +35,15 @@ line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "N"]
+select = ["E", "F", "W", "I", "B", "UP", "N", "D"]
+
+# Docstrings on every public module, class and function in src/ (docs/style.md#comments). Tests carry claims instead,
+# which docs/testing.md#claims governs and `cairn check` checks.
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
 
 [tool.mypy]
 strict = true

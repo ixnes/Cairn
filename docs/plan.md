@@ -1,18 +1,18 @@
 # Plan
 
-The order cairn is built in. Each slice ends in something usable, and cairn tracks its own spec from slice 1. The
-reasons for the order are in [[decisions#slices]].
+The order cairn is built in. Each slice ends in something usable, and cairn tracks its own spec from slice 1 ([[#slices]]
+says why).
 
 | Slice | Delivers | Usable as | Requirements |
 |---|---|---|---|
 | 0. Spec and skeleton | Decisions, spec, architecture, this plan, `cairn.toml`, `AGENTS.md`, uv project | The intent the build starts from | (none built) |
-| 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`, `002`, `004`, `REQ-FMT-001`–`008`, `REQ-LNK-001`–`011`, `REQ-ANC-001`, `002`, `004` |
-| 1b. Editor basics | Language server with go to definition, hover, references, diagnostics and link completion; a thin VS Code client; `cairn diff` | Follow links in the editor, and see what intent changed between revisions | `REQ-EDT-001` (links, hover, broken-link diagnostics, go to target, references), `REQ-EDT-002`, `007`, `REQ-QRY-020` |
+| 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`, `002`, `004`, `007`–`010`, `REQ-FMT-001`–`008`, `REQ-LNK-001`–`011`, `016`–`019`, `REQ-ANC-001`, `002`, `004` |
+| 1b. Editor basics | Language server with go to definition, hover, references, diagnostics and link completion; a thin VS Code client; `cairn diff` | Follow links in the editor, and see what intent changed between revisions | `REQ-EDT-001`, `002`, `007`–`011`, `REQ-QRY-020`, `021` |
 | 2a. Suspects and review | Fingerprints, lock file, snapshots, rules, link-set events; CLI commands `status`, `explain`, `impact`, `clear`, `review`, `accept`, `reject` | Drift detection, and reviewing every link from the command line | `REQ-FP-001`–`004`, `REQ-LCK-001`–`003`, `REQ-RUL`, `REQ-LST`, `REQ-CLR`, `REQ-QRY-011`, `012` |
 | 2b. Review panel | A review view in VS Code: what waits for review, grouped by cause; VS Code's diff; accept and reject | Reviewing in the editor | `REQ-EDT-003` |
 | 2c. Approach additions | `tested-by:` and gaps, principles, foreign sources and `relies-on`, edits to read-only sources, required links | Declared limits, principles and other repositories' requirements | `REQ-FP-005`, `REQ-LCK-004`, `REQ-QRY-017`, `REQ-SRC-003`, `005`, `006`, `REQ-LNK-012`, `013`, `REQ-FMT-010`, `011` and the new field keys in `002` and `008` |
 | 3. Queries | `brief`, `links`, `find`; MCP server (which also exposes the suspect commands); detail levels; query log | Agents follow links instead of grepping; usage is logged | `REQ-QRY-001`–`010`, `013`, `014`, `019` |
-| 4. Editor | The rest of the language server, MkDocs plugin | Suspects in the editor and a rendered site | `REQ-EDT-001` (suspect diagnostics, linked requirements and tests above each anchor, clearing), `004`, `006`, `REQ-FMT-009` |
+| 4. Editor | The rest of the language server, MkDocs plugin | Suspects in the editor and a rendered site | `REQ-EDT-004`, `006`, `012`–`014`, `REQ-FMT-009` |
 | 5. Agent delivery and review | Hooks, review panel | The full loop | `REQ-QRY-015` |
 | 6+. Breadth | More language adapters, regions, the hard cases | Portability | `REQ-ANC-003`, `REQ-EDT-005` |
 | Later. Evals | Linking pass on a corpus, tasks from real history, three-arm harness | Evidence on whether links and the query layer save agents tokens | `REQ-EVL` |
@@ -50,11 +50,13 @@ functions.
 ## Before slice 2: walk through snapshots {#before-slice-2}
 
 Before any suspects code is written, write `docs/design/tracking.md`, then go through it with the owner, who has asked
-for it, starting from the snapshot design ([[REQ-LCK-003]], [[REQ-CLR-005]], [[decisions#clearance]]): what a snapshot
+for it, starting from the snapshot design ([[REQ-LCK-003]], [[REQ-CLR-005]], [[design/tracking#clearance]]): what a snapshot
 is, when it is written, how the reviewer's diff is built from it, and why it replaces recording commits. The design may
 change as a result.
 
 ## After slice 2b: tests as claims {#tests-as-claims}
+
+**Done** on the `docs-and-tests` branch ([[changes/docs-and-tests]]).
 
 Moved after slice 2b by the owner, so suspect tracking and review come first ([[#order]]). Tests written in slice 2
 already follow [[testing]]. Then rework the older tests to it: every test's docstring starts with its claim in a
@@ -90,6 +92,9 @@ every run), MCP, the language server, the MkDocs plugin, hooks.
 
 ## After slice 2b: docs restructure {#docs-restructure}
 
+**Done** on the `docs-and-tests` branch ([[changes/docs-and-tests]]), the four requirement splits included, each
+accepted or reshaped by the owner.
+
 Agreed with the owner during slice 1b and put off until after slice 2b ([[#order]]). In its own branch, before the
 test rework:
 
@@ -103,17 +108,43 @@ test rework:
   Requirements stay the primary intent; a fact may be in a requirement and a design page when one links the other.
 - **Add the other doc layers**: `docs/traces/` (what happens, hop by hop, when `cairn check`, `cairn show`, `cairn diff`
   and a hover run), `docs/guide/` (writing requirements and links, `cairn.toml`, the commands, the editor;
-  [[requirements]] moves there) and `docs/how-to/` (add a requirement, review a branch, add a language adapter). The
+  [[guide/requirements]] moves there) and `docs/how-to/` (add a requirement, review a branch, add a language adapter). The
   generated reference waits for the docs site (slice 4).
 - **Check docstrings**: every public module, class and function has one (ruff's pydocstyle rules, Google convention).
   Checking `Design:` lines and test claims comes with the test rework.
-- **Split the largest requirements** by [[requirements]], starting with [[REQ-EDT-001]], then [[REQ-QRY-020]],
+- **Split the largest requirements** by [[guide/requirements]], starting with [[REQ-EDT-001]], then [[REQ-QRY-020]],
   [[REQ-SRC-001]] and [[REQ-LNK-007]]. Each split is an intent change for the owner to accept.
 
 Not adopted: `Used by:` and `Uses:` lines in module docstrings (find references in the editor covers them).
 
+## Why slices, in this order {#slices}
+explains: [[REQ-USE-004]]
+
+Each slice ends in something usable, so the owner can use and review it before the next one starts, and cairn tracks
+its own spec from slice 1, so every later slice is built under the links it checks.
+
+Queries first came before suspects, to test the riskiest assumption (that the query layer saves agents tokens) early,
+while suspect links are proven ground (Doorstop has done fingerprinted links for years). **Reversed:** with the eval
+deferred ([[#evals]]) nothing in the query slice tests that assumption, and suspect tracking is the core of the
+documentation system, worth having whether or not the query layer pays off. So suspects come second and queries third.
+The order after slice 1b was then set by the owner ([[#order]]).
+
 ## Evals, deferred {#evals}
 
 The eval is not scheduled. It will run on cairn's own repository once development is far enough along to give it some
-size; external corpora wait until cairn is adopted in a project that links its own code. The reasons and the shape the
-eval will take are in [[decisions#evals]].
+size; external corpora wait until cairn is adopted in a project that links its own code. The shape the eval will take,
+and why it waits, are in [[design/queries#evals]].
+
+## Deferred {#deferred}
+
+Not scheduled in any slice, and not designed in detail yet:
+
+- **CI.** Nothing in the design depends on it. Review state is plain data, so a CI step or a code-host bot can be added
+  later without redesign.
+- **Import from a QMS or another requirements tool.** Cairn reads requirements as Markdown; an importer writes them
+  ([[design/reading#why]]).
+- **Tests in frameworks other than pytest**: how they are identified and linked (markers, annotations, comments).
+- **Whether the change page becomes part of cairn** or stays a convention it supports. Branches keep one by hand.
+- **A weaker "worth a look" tier** of links, beyond what the `warn` rule level covers ([[design/graph#why]]).
+- **The hard cases of anchors** in other languages, beyond the judgement calls in [[how-to/add-a-language-adapter]].
+

@@ -19,10 +19,20 @@ The work is split in three, so each part is small:
   columns and text ([[#navigation]]). It knows nothing about LSP, and is tested without a server.
 - [[src/cairn/lsp.py]] is the server: it keeps the graph current and translates between LSP messages and the navigation
   functions. It holds no link logic.
-- `editors/vscode` is the VS Code extension: it only starts the server ([[#client]]).
+- `editors/vscode` is the VS Code extension: it only starts the server ([[#client]]). [[traces/hover]] follows a hover hop by hop, and [[traces/review]] a review from the panel.
 
-## Rebuilding on every change {#rebuilding}
-explains: [[REQ-EDT-001]]
+Where to start reading the code:
+
+- [[src/cairn/navigation.py]]: what the editor can ask, top to bottom.
+- [[src/cairn/lsp.py::create_server]]: one handler per LSP request, each a few lines that call navigation.
+- `editors/vscode/src/extension.ts`: starting the client; `editors/vscode/src/review.ts`: the list;
+  `editors/vscode/src/detail.ts`: the link view.
+- [[src/cairn/review_requests.py]]: the panel's requests, each a call into [[src/cairn/tracking.py]].
+
+## How the code meets its requirements {#how}
+
+### Rebuilding on every change {#rebuilding}
+explains: [[REQ-EDT-001]], [[REQ-EDT-011]]
 
 The server keeps its state in one small object: the config, the file list, the current graph, and which files it last
 published diagnostics for. On open, change and close it rebuilds the whole graph, reading open files from the editor's
@@ -30,8 +40,8 @@ unsaved text and the rest from disk ([[design/reading#listing]]). On save it als
 which catches new files. A full rebuild takes about 0.1 s on this repository, so there is no cache and no debounce.
 When the repository grows, an index cache ([[architecture#parts]]) is where this would change.
 
-## Navigation {#navigation}
-explains: [[REQ-EDT-001]]
+### Navigation {#navigation}
+explains: [[REQ-EDT-008]], [[REQ-EDT-009]], [[REQ-EDT-010]]
 
 [[src/cairn/navigation.py]] answers, for a file, a line and a column:
 
@@ -46,8 +56,8 @@ explains: [[REQ-EDT-001]]
 
 Navigation counts lines and columns from 0, as editors do; the graph's locations count lines from 1.
 
-## Go to definition and hover {#definition}
-explains: [[REQ-EDT-001]]
+### Go to definition and hover {#definition}
+explains: [[REQ-EDT-008]], [[REQ-EDT-009]]
 
 Go to definition on a link answers with where its target is defined: the heading of a requirement or section, the
 first line of a page, the definition of a code symbol. The answer is a **location link**, which also names the whole
@@ -61,15 +71,15 @@ On a Markdown heading, VS Code's own Markdown support finds the heading as its o
 All References, which lists cairn's references too. So Ctrl+click on a heading lists what links to it. This is VS
 Code's behavior, kept on purpose.
 
-## Find references {#references}
-explains: [[REQ-EDT-001]]
+### Find references {#references}
+explains: [[REQ-EDT-010]]
 
 Find references on a link lists every place that links to its target; on a line that is not a link, it uses the node
 around the cursor, so it works on a heading or inside a function. The places are the locations of every tracked link
 to the node ([[design/graph#merging]]) and every reference, leaving out links written inside the node itself: a
 requirement's own `refines:` line points away from it, not at it.
 
-## Completion {#completion}
+### Completion {#completion}
 explains: [[REQ-EDT-007]]
 
 When `[[` comes before the cursor with no `]]` between them, the text typed since `[[` is a prefix.
@@ -78,8 +88,8 @@ title, and says where the typed part starts. The server turns each into a comple
 with the full ID, so accepting `REQ-ACC-001` after typing `req-acc` leaves `[[REQ-ACC-001`. The server registers `[` as
 a trigger character, so the list appears as soon as the second bracket is typed.
 
-## Diagnostics {#diagnostics}
-explains: [[REQ-EDT-001]]
+### Diagnostics {#diagnostics}
+explains: [[REQ-EDT-011]]
 
 After each rebuild the server groups the graph's findings by file and publishes them: errors and warnings, with
 cairn as their source. A file that had diagnostics and now has none gets an empty list, which clears it in the editor.
@@ -87,12 +97,7 @@ A problem with one link (broken, an unknown relation, a relation that cannot hol
 record each link's columns, and the graph passes them on to the finding. Any other problem, such as an unknown
 field or an ID used twice, covers its whole line.
 
-## Positions {#positions}
-
-LSP counts columns in UTF-16 code units; cairn counts Python characters. They differ only after a character outside
-the Basic Multilingual Plane, such as most emoji, where columns are off by one. Cairn's own files have none.
-
-## The VS Code client {#client}
+### The VS Code client {#client}
 explains: [[REQ-EDT-002]]
 
 The extension in `editors/vscode` is one short TypeScript file. When a workspace with a `cairn.toml` opens, it starts
@@ -100,7 +105,7 @@ the command in the `cairn.server.command` setting (by default `uv run cairn lsp`
 language client library to send Markdown and Python files to it. It has no link logic of its own, so any other editor
 with an LSP client can start `cairn lsp` the same way. How to build and install it is in its README.
 
-## The review panel {#review-panel}
+### The review panel {#review-panel}
 explains: [[REQ-EDT-003]]
 
 Review happens in cairn's own sidebar (its activity bar icon is a cairn of four stones,
@@ -150,16 +155,46 @@ Accepting and rejecting are the same functions as `cairn accept` and `cairn reje
 whoever runs VS Code. A refused action answers with its reason instead of failing the request, and the extension shows
 it as an error message.
 
-## How the server is tested {#testing}
+## Why it is built this way {#why}
+
+**Navigation is apart from the server.** What the editor asks of the graph is in [[src/cairn/navigation.py]], as
+functions of plain values, and [[src/cairn/lsp.py]] only translates between those and LSP. The navigation functions are
+tested without a server, and the server stays a list of short handlers.
+
+**The whole graph is rebuilt on every change**, with no cache and no debounce, because a rebuild takes about 0.1 s on
+this repository. The index cache ([[architecture#parts]]) is where this would change when repositories grow.
+
+**Location links, not locations.** With only a target location in its answer, VS Code underlined just the word under
+the mouse (`REQ`, `LNK` or `009`); naming the whole `[[...]]` as the origin underlines the whole link. Found by the
+owner on first use.
+
+**A problem with one link is marked on that link alone**, because a red underline across a line with several links is
+hard to read. Readers record each link's columns so the graph can pass them on.
+
+**The review panel is a control panel in cairn's sidebar.** It went through three shapes, each tried by the owner
+([[changes/slice-2]], decisions 8, 10 and 11): a tree in the Explorer with VS Code's diff (too much to look at with 94
+causes), a page per link in an editor tab (the detail belonged in the sidebar), and now the list and the link view in
+cairn's own sidebar, with the code always in the editor. The link view's content is built on the server
+(`cairn/linkDetail`), where it is tested; the TypeScript only lays it out.
+
+**The extension stays at version 0.2.0 for slice 2**, at the owner's request; reinstalling it needs
+`code --install-extension ... --force`.
+
+## Traps {#traps}
+
+- **Positions.** LSP counts columns in UTF-16 code units; cairn counts Python characters. They differ only after a
+  character outside the Basic Multilingual Plane, such as most emoji, where columns are off by one. Cairn's own files
+  have none.
+- **Double clicks.** VS Code's tree reports every click, not double clicks, so the extension counts two clicks on the
+  same link within half a second as one.
+- **Ctrl+click on a heading** lists what links to it. That is VS Code's own Markdown support falling back to Find All
+  References, not cairn; it is kept on purpose ([[#definition]]).
+- **Coverage.** The server runs in its own process in the tests, so the coverage report shows `cairn.lsp` as mostly
+  unrun although the tests run it.
+
+## Testing {#testing}
 
 The navigation functions are tested directly on small graphs (`tests/test_navigation.py`). The server is tested end to
 end (`tests/test_lsp.py`): `tests/lsp_client.py` starts a real `cairn lsp` and exchanges JSON-RPC messages with it, the
-way an editor does, announcing what VS Code supports. Because the server runs in its own process, the coverage report
-shows `cairn.lsp` as mostly unrun, although these tests run it.
-
-## Where to start reading the code {#code}
-
-- [[src/cairn/navigation.py]]: what the editor can ask, top to bottom.
-- [[src/cairn/lsp.py::create_server]]: one handler per LSP request, each a few lines that call navigation.
-- `editors/vscode/src/extension.ts`: starting the client; `editors/vscode/src/review.ts`: the review panel.
-- [[src/cairn/review_requests.py]]: the panel's requests, each a call into [[src/cairn/tracking.py]].
+way an editor does, announcing what VS Code supports. The review panel's requests are tested the same way
+(`tests/test_review_panel.py`). The TypeScript in `editors/vscode` has no tests; it holds no logic that is not layout.

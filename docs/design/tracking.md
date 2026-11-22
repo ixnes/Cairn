@@ -23,9 +23,14 @@ reviewed the link, and notice when that changes.
    file, and the link is quiet again until something changes.
 
 `cairn status` shows where everything stands; `cairn explain` says why one link is suspect; `cairn impact` says what
-would become suspect if a node changed ([[REQ-QRY-011]], [[REQ-QRY-012]]).
+would become suspect if a node changed ([[REQ-QRY-011]], [[REQ-QRY-012]]). [[traces/review]] follows a review from the
+panel hop by hop.
 
-## A link's life {#states}
+Where to start reading the code: [[src/cairn/tracking.py::assess]], which compares the graph with the lock file and
+returns what waits; then [[src/cairn/tracking.py::clear]], [[src/cairn/tracking.py::accept]] and
+[[src/cairn/tracking.py::reject]]. [[#as-built]] says which module holds what.
+
+### A link's life {#states}
 
 ```
                  cairn review (accept)
@@ -41,7 +46,9 @@ would become suspect if a node changed ([[REQ-QRY-011]], [[REQ-QRY-012]]).
 A `warn` rule produces a warning instead of a suspect: it is shown, but nothing has to be cleared. A link cleared as
 `deferred` stays suspect, with its clearance shown ([[REQ-CLR-003]]).
 
-## Fingerprints {#fingerprints}
+## How the code meets its requirements {#how}
+
+### Fingerprints {#fingerprints}
 explains: [[REQ-FP-001]], [[REQ-FP-002]], [[REQ-FP-003]], [[REQ-FP-004]], [[REQ-FP-005]]
 
 A fingerprint is a SHA-256 of a node's **normalized content**, so that only a change in meaning changes it:
@@ -60,7 +67,7 @@ the fingerprint unchanged. A link added in a comment is a link-set event instead
 A module's fingerprint covers the whole file, so it changes on almost any edit. That is why the default rules never
 watch code from the code side for anything stronger than a warning.
 
-## The lock file {#lock-file}
+### The lock file {#lock-file}
 explains: [[REQ-LCK-001]], [[REQ-LCK-002]], [[REQ-LCK-004]]
 
 `cairn.lock` is TOML, at the repository root, committed. It holds current state only; history is in git, and the story
@@ -87,7 +94,7 @@ cleared_at_fingerprint = "c07d…"     # see Open: stale clearances
 
 Principles are recorded the same way, as entries with one fingerprint and no link ([[REQ-LCK-004]]).
 
-## Snapshots {#snapshots}
+### Snapshots {#snapshots}
 explains: [[REQ-LCK-003]], [[REQ-CLR-005]]
 
 A fingerprint says *that* something changed, not *what*. To show the reviewer what changed, cairn keeps the text behind
@@ -102,16 +109,12 @@ its content, so it never changes once written and two links to the same node sha
 - **Pruned** when the lock file is written: a snapshot no entry mentions any more is deleted. Old versions remain in
   git history.
 
-Why not record the commit of the last review and diff against that? Squash merges, the default on some code hosts,
-delete those commits; the lock file would then point at history that no longer exists. Snapshots cost some files in the
-repository and survive any way of merging.
-
 **A snapshot is raw text.** The fingerprint is of the normalized form, but a diff of normalized code (no comments,
 one line) is unreadable, so a snapshot holds the node's text as written, keyed by its fingerprint. Two versions that
 differ only in formatting share a fingerprint, so only the first is kept, which is harmless. Decided by the owner in
 the walkthrough.
 
-## Rules {#rules}
+### Rules {#rules}
 explains: [[REQ-RUL-001]], [[REQ-RUL-002]], [[REQ-RUL-003]], [[REQ-RUL-004]], [[REQ-RUL-005]]
 
 A rule is a row: relation, which end it watches, level. Upstream is the intent side ([[REQ-RUL-002]]). The defaults
@@ -119,16 +122,15 @@ A rule is a row: relation, which end it watches, level. Upstream is the intent s
 ends, because an agent quietly weakening a test is a common failure. `cairn.toml` can replace any row. Suspicion goes
 one hop: a suspect link does not make others suspect, so a change upstream does not flood everything below it.
 
-## Link-set events {#link-set}
+### Link-set events {#link-set}
 explains: [[REQ-LST-001]], [[REQ-LST-002]]
 
-Links are not part of any fingerprint: if they were, adding a third link to a test would make its first two suspect.
-Instead the tracked links in the repository are compared with the entries in the lock file, the same way
+Links are not part of any fingerprint ([[#why]]). The tracked links in the repository are compared with the entries in the lock file, the same way
 `cairn diff` compares two graphs ([[design/diff#compared]]). Each difference is an event to clear and review:
 **added**, **removed**, **relation changed**, or **moved** (removed and added with the same upstream and relation).
 A removed `tests` link matters most: it is evidence disappearing.
 
-## Clearance and review {#clearance}
+### Clearance and review {#clearance}
 explains: [[REQ-CLR-001]], [[REQ-CLR-002]], [[REQ-CLR-003]], [[REQ-CLR-004]], [[REQ-CLR-006]]
 
 `cairn clear <link> --kind <kind> --reason "<reason>"` records a clearance with the cause and the clearer's git
@@ -146,27 +148,7 @@ any other. Grouped by requirement, that is a structured review of the whole repo
 recording the current state unreviewed. A baseline command can be added later for a repository too large to review
 this way.
 
-## Questions from the walkthrough {#open}
-
-All four were answered by the owner in the walkthrough.
-
-1. **The baseline.** On the first run there is no lock file, so every one of this repository's ~230 tracked links would
-   be an "added" event to clear and review. The proposal was `cairn lock --baseline`, recording the current state as an
-   unreviewed starting point. **Answered:** no baseline; the owner reviews everything, grouped by requirement
-   ([[#clearance]]).
-2. **Stale clearances.** A link is cleared, then its cause changes again before review. The proposal is that a
-   clearance records the fingerprint it was cleared against; if the cause has moved on, the clearance is stale and the
-   link is suspect again, so a reviewer never accepts a diff the clearer did not see. It needs a new requirement.
-   **Answered:** yes ([[REQ-CLR-007]]).
-3. **Raw or normalized snapshots.** **Answered:** raw text, so the diff is readable ([[#snapshots]]);
-   [[REQ-LCK-003]] says so.
-4. **One entry per link, or nodes and links apart?** Per link (as above) repeats a node's fingerprint in each of its
-   links but keeps the review of one link on one entry. A node table plus a link table is smaller and changes fewer
-   lines when one node changes. The proposal is per link, for legibility. **Answered:** one entry per link. It is
-   needed, not only easier to read: each link is reviewed on its own, so after a node changes some of its links can
-   be reviewed at the new version and others still at the old one, and only a per-link fingerprint can say so.
-
-## As built {#as-built}
+### As built {#as-built}
 
 What slice 2a settled that the design above left open:
 
@@ -189,6 +171,58 @@ What slice 2a settled that the design above left open:
 - **A relation changed event cannot happen yet**: today every pair of node kinds allows only one relation. It will
   matter once `relies-on` exists (slice 2c).
 
+## Why it is built this way {#why}
+
+**Fingerprints cover content only.** A requirement's covers its statement (not its title, fields or notes), a doc
+section's its body, and code its syntax tree without comments. Docstrings are included, because they are the contract.
+Formatting never changes a fingerprint, so it never raises a suspect.
+
+**Links are diffed, not fingerprinted.** Putting a node's links into its fingerprint was considered and rejected: a
+symbol's fingerprint is what other links watch, so adding a third link to a test would make its first two suspect.
+Comparing the links found with those in the lock file gives named events instead ([[#link-set]]), and since links in
+comments are parsed but comments are not fingerprinted, writing a link never changes the fingerprint of the code it sits
+in.
+
+**Rules are data.** This policy is the part most likely to change as the process develops and the most important to get
+right, and a table of a dozen lines is easy to review and to change. `cairn explain` names the rule that fired.
+Suspicion was first proposed from both ends of every link; that would make every edit to a linked function demand a
+clearance, and people would learn to clear without reading, so it flows downward instead. Rules are written in terms of
+**upstream** and **downstream** rather than the link's written origin and target, because the same relation can be
+written from either end (`Design:` in code, `explains:` in a doc).
+
+**Snapshots, not commits.** The reviewer must see what changed, and a hash cannot show that. Recording the commit of
+the last review was rejected because squash merges, the default on some code hosts, delete those commits; the lock file
+would then point at history that no longer exists. Snapshots cost some files in the repository and survive any way of
+merging.
+
+**Clearance is honest, not tamper-proof.** Anyone can clear, and the clearing identity is recorded; review is recorded
+with the reviewer's git identity. The tool rejects empty or one-word reasons and does not pretend to judge substance.
+That is enough for a development aid alongside real code review ([[approach#not-quality-records]]). The review record
+is plain data in the repository, so the editor panel is the first place to review and a code-host bot could be a later
+one.
+
+**The lock file holds current state only.** History is in git, and the narrative is on the change page.
+
+### Questions from the walkthrough {#open}
+
+All four were answered by the owner in the walkthrough.
+
+1. **The baseline.** On the first run there is no lock file, so every one of this repository's ~230 tracked links would
+   be an "added" event to clear and review. The proposal was `cairn lock --baseline`, recording the current state as an
+   unreviewed starting point. **Answered:** no baseline; the owner reviews everything, grouped by requirement
+   ([[#clearance]]).
+2. **Stale clearances.** A link is cleared, then its cause changes again before review. The proposal is that a
+   clearance records the fingerprint it was cleared against; if the cause has moved on, the clearance is stale and the
+   link is suspect again, so a reviewer never accepts a diff the clearer did not see. It needs a new requirement.
+   **Answered:** yes ([[REQ-CLR-007]]).
+3. **Raw or normalized snapshots.** **Answered:** raw text, so the diff is readable ([[#snapshots]]);
+   [[REQ-LCK-003]] says so.
+4. **One entry per link, or nodes and links apart?** Per link (as above) repeats a node's fingerprint in each of its
+   links but keeps the review of one link on one entry. A node table plus a link table is smaller and changes fewer
+   lines when one node changes. The proposal is per link, for legibility. **Answered:** one entry per link. It is
+   needed, not only easier to read: each link is reviewed on its own, so after a node changes some of its links can
+   be reviewed at the new version and others still at the old one, and only a per-link fingerprint can say so.
+
 ## Traps {#traps}
 
 - A module node's fingerprint changes on nearly every edit to its file; a rule that made module changes suspect would
@@ -197,3 +231,10 @@ What slice 2a settled that the design above left open:
   fingerprint.
 - Two branches that clear the same link conflict on its lock entry. The fix is to rerun cairn after the merge, not to
   resolve the conflict by hand.
+
+## Testing {#testing}
+
+`tests/test_tracking.py` builds a scratch repository, accepts its links, edits files and checks what waits: one claim
+per rule, state and event. `tests/test_fingerprints.py`, `tests/test_lock.py` and `tests/test_rules.py` pin down the
+parts; `tests/test_tracking_cli.py` runs the commands end to end. The design was also tried by hand in a scratch
+repository before the tests were written ([[changes/slice-2]], decision 7).

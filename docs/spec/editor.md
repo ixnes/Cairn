@@ -2,9 +2,43 @@
 
 ### Language server {#REQ-EDT-001}
 
-Cairn's language server makes links clickable, shows a link's target on hover, reports broken and suspect links as
-diagnostics, shows the requirements and tests linked to each anchor above it, goes to a link's target, lists everything
-that links to a node, and offers clearing a suspect link as a code action.
+Cairn's link features are available in any editor with an LSP client, through cairn's language server (`cairn lsp`).
+
+#### Go to a link's target {#REQ-EDT-008}
+refines: [[REQ-EDT-001]]
+
+Go to definition on a link opens the place its target is defined, so a link can be followed with a click.
+
+#### Hover shows a link's target {#REQ-EDT-009}
+refines: [[REQ-EDT-001]]
+
+Hovering over a link shows its target's ID, kind, title and text, and the target's links.
+
+#### Find references {#REQ-EDT-010}
+refines: [[REQ-EDT-001]]
+
+Find references on a link, or on a node, lists every place that links to the node.
+
+#### Broken links are diagnostics {#REQ-EDT-011}
+refines: [[REQ-EDT-001]]
+
+`cairn check`'s findings are shown as diagnostics in the files they are in, and follow unsaved edits. A finding about one
+link covers that link, not the rest of its line.
+
+#### Suspect links are diagnostics {#REQ-EDT-012}
+refines: [[REQ-EDT-001]]
+
+A suspect or warned link is shown as a diagnostic where it is written.
+
+#### Linked requirements and tests above each anchor {#REQ-EDT-013}
+refines: [[REQ-EDT-001]]
+
+Above each code anchor, the editor shows the requirements it is linked to and the tests linked to them.
+
+#### Clearing from the editor {#REQ-EDT-014}
+refines: [[REQ-EDT-001]]
+
+A suspect link can be cleared from the editor, as a code action on its diagnostic.
 
 ### VS Code client {#REQ-EDT-002}
 

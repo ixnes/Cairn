@@ -3,8 +3,9 @@
 The graph is built from what the readers found in each file. Building it is also where most problems are found:
 targets that do not exist, IDs used twice, and relations that cannot hold.
 
-Implements [[REQ-LNK-002]], [[REQ-LNK-004]], [[REQ-LNK-005]], [[REQ-LNK-006]], [[REQ-LNK-007]], [[REQ-LNK-008]],
-[[REQ-LNK-010]], and the duplicate rule of [[REQ-SRC-004]].
+Implements [[REQ-LNK-002]], [[REQ-LNK-004]], [[REQ-LNK-005]], [[REQ-LNK-006]], [[REQ-LNK-007]] and its refinements
+[[REQ-LNK-016]], [[REQ-LNK-017]], [[REQ-LNK-018]] and [[REQ-LNK-019]], [[REQ-LNK-008]], [[REQ-LNK-010]],
+[[REQ-LNK-014]], and the duplicate rule of [[REQ-SRC-004]].
 Design: [[design/graph]]
 """
 
@@ -126,7 +127,23 @@ def build_graph(config: Config, parsed_files: list[ParsedFile]) -> Graph:
         for written in parsed.links:
             _add_written_link(graph, resolver, written, links_by_key)
     graph.links = list(links_by_key.values())
+    graph.findings.extend(_unlinked_tests(graph))
     return graph
+
+
+def _unlinked_tests(graph: Graph) -> list[Finding]:
+    """Return an error for each test that neither tests a requirement nor is marked internal ([[REQ-LNK-014]])."""
+    linked: set[str] = set()
+    for link in graph.links:
+        if link.relation is Relation.TESTS:
+            linked.update((link.origin, link.target))
+    findings = []
+    for node in graph.nodes.values():
+        if not node.is_test or node.id in linked or node.internal_reason is not None:
+            continue
+        message = f"test {node.id!r} links no requirement; link the requirement it tests, or mark it Internal: with why"
+        findings.append(Finding(Severity.ERROR, message, node.location))
+    return findings
 
 
 def _add_node(graph: Graph, node: Node) -> None:

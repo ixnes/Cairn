@@ -8,7 +8,8 @@ references and completion with [[src/cairn/navigation.py]], and holds no link lo
 Positions are sent as columns of Python characters. LSP counts UTF-16 code units, so a column after a character outside
 the Basic Multilingual Plane (most emoji) is off by one; cairn's own files have none.
 
-Implements [[REQ-EDT-001]] (links, hover, broken-link diagnostics, go to target, references) and [[REQ-EDT-007]].
+Implements [[REQ-EDT-001]] (the server itself), [[REQ-EDT-008]], [[REQ-EDT-009]], [[REQ-EDT-010]], [[REQ-EDT-011]]
+and [[REQ-EDT-007]].
 Design: [[design/editor]]
 """
 

@@ -15,8 +15,8 @@ It is a development aid: its outputs are records of developer review, not qualit
 
 - [docs/approach.md](docs/approach.md): why cairn exists, and how written intent organizes review
 - [docs/spec/index.md](docs/spec/index.md): what cairn does
-- [docs/decisions.md](docs/decisions.md): why
-- [docs/architecture.md](docs/architecture.md): the parts
+- [docs/architecture.md](docs/architecture.md) and its design pages: how it is built, and why
+- [docs/guide/](docs/guide/): how to use it
 - [docs/plan.md](docs/plan.md): the build order
 - [docs/testing.md](docs/testing.md): how the tests are written and reviewed
 

@@ -4,19 +4,19 @@
 
 Withdrawn.
 
-Note: No test can show it, so it is now the principle [[approach#what-cairn-is]] ([[decisions#principles]]).
+Note: No test can show it, so it is now the principle [[approach#what-cairn-is]] ([[approach#principles]]).
 
 ### What cairn's outputs are not {#REQ-USE-002}
 
 Withdrawn.
 
-Note: No test can show it, so it is now the principle [[approach#not-quality-records]] ([[decisions#principles]]).
+Note: No test can show it, so it is now the principle [[approach#not-quality-records]] ([[approach#principles]]).
 
 ### Portable across repositories {#REQ-USE-003}
 
 Withdrawn.
 
-Note: No test can show it, so it is now the principle [[approach#portable]] ([[decisions#principles]]).
+Note: No test can show it, so it is now the principle [[approach#portable]] ([[approach#principles]]).
 
 ### Cairn tracks itself {#REQ-USE-004}
 

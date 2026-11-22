@@ -58,10 +58,10 @@ None of these is wrong on its own; each is a reason to look again.
 
 ## A worked example {#example}
 
-[[REQ-EDT-001]] says, in one sentence, that the language server makes links clickable, shows targets on hover, reports
-broken and suspect links, shows the requirements and tests above each anchor, goes to a link's target, lists everything
-that links to a node, and offers clearing as a code action. It has the most tests of any requirement, and the plan
-builds it across two slices. Split, it would read:
+[[REQ-EDT-001]] used to say, in one sentence, that the language server makes links clickable, shows targets on hover,
+reports broken and suspect links, shows the requirements and tests above each anchor, goes to a link's target, lists
+everything that links to a node, and offers clearing as a code action. It had the most tests of any requirement, and
+the plan built it across two slices. Split, it reads:
 
 - **Language server** (umbrella): cairn's link features are available in any editor with an LSP client.
   - Go to a link's target.
@@ -72,8 +72,8 @@ builds it across two slices. Split, it would read:
   - The requirements and tests above each anchor are shown (slice 4).
   - A suspect link can be cleared from the editor (slice 4).
 
-Each refinement then has two to four claims, the design page has one section per refinement, and each slice builds
-whole requirements. The split is not made yet; splitting a requirement is an intent change for the owner to accept.
+Each refinement then has two to four claims, and each slice builds whole requirements. The owner accepted this split
+on the `docs-and-tests` branch: [[REQ-EDT-008]] to [[REQ-EDT-014]] refine [[REQ-EDT-001]] ([[spec/editor]]).
 
 ## Wording {#wording}
 

@@ -168,8 +168,10 @@ def _page_node(path: str, page_id: str, lines: list[str], headings: list[_Headin
 
 
 def _decide_heading_nodes(path: str, headings: list[_Heading], source: Source | None, result: ParsedFile) -> None:
-    """Set each heading's node ID, record the page's anchors, and report requirement IDs that do not match their
-    source."""
+    """Set each heading's node ID and record the page's anchors.
+
+    Also reports requirement IDs that do not match their source.
+    """
     used_slugs: set[str] = set()
     for heading in headings:
         anchor = heading.explicit_id or _unique_slug(heading.title, used_slugs)
@@ -233,8 +235,10 @@ def _heading_node(
 
 
 def _next_heading_index(headings: list[_Heading], heading_number: int, any_level: bool, line_count: int) -> int:
-    """Return the line index where a heading's content ends: the next heading of any level, or of the same or a higher
-    level, or the end of the file."""
+    """Return the line index where a heading's content ends.
+
+    That is the next heading of any level, or of the same or a higher level, or the end of the file.
+    """
     level = headings[heading_number].level
     for later in headings[heading_number + 1 :]:
         if any_level or later.level <= level:

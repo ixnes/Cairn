@@ -96,7 +96,7 @@ def test_code_that_is_not_a_test_is_not_compared() -> None:
 def test_tracked_links_added_and_removed_are_reported() -> None:
     """A tracked link that only one side has is listed as added or removed, with its relation.
 
-    Tests [[REQ-QRY-020]].
+    Tests [[REQ-QRY-021]].
     """
     after = build()
     after["src/accuracy.py"] = CODE.replace("[[REQ-ACC-001]]", "[[REQ-ACC-002]]")
@@ -111,10 +111,26 @@ def test_tracked_links_added_and_removed_are_reported() -> None:
     ]
 
 
+def test_a_link_written_in_another_place_is_not_a_change() -> None:
+    """A tracked link that joins the same two nodes with the same relation, but is written somewhere else, is not
+    listed as added or removed.
+
+    Tests [[REQ-QRY-021]].
+    """
+    after = build()
+    after["src/accuracy.py"] = (
+        '# [[REQ-ACC-001]]\ndef within_tolerance(value):\n    """Check one point."""\n    return value\n'
+    )
+
+    diff = compare(graph_of(build()), graph_of(after))
+
+    assert (diff.links_added, diff.links_removed) == ([], [])
+
+
 def test_no_change_in_intent_says_so() -> None:
     """When nothing changed in intent, the output says so in one line.
 
-    Tests [[REQ-QRY-020]].
+    Tests [[REQ-QRY-020]] and [[REQ-QRY-021]].
     """
     diff = compare(graph_of(build()), graph_of(build()))
 

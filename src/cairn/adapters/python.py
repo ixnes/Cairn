@@ -4,8 +4,8 @@ The file is parsed with tree-sitter. Each file is a module node; each class, fun
 named by its file path and qualified name (`src/cairn/graph.py::Graph.resolve`). A link in a docstring or a comment
 attaches to a code anchor by the rules of [[REQ-ANC-002]].
 
-Implements [[REQ-ANC-001]], [[REQ-ANC-002]], [[REQ-ANC-004]], [[REQ-LNK-003]], [[REQ-LNK-009]], and the code
-fingerprint of [[REQ-FP-003]] and [[REQ-FP-004]].
+Implements [[REQ-ANC-001]], [[REQ-ANC-002]], [[REQ-ANC-004]], [[REQ-LNK-003]], [[REQ-LNK-009]], [[REQ-LNK-015]],
+[[REQ-QRY-018]], and the code fingerprint of [[REQ-FP-003]] and [[REQ-FP-004]].
 Design: [[design/python]]
 """
 
@@ -20,13 +20,14 @@ from tree_sitter import Node as SyntaxNode
 
 from cairn.fingerprints import collapse_whitespace, fingerprint
 from cairn.links import find_links
-from cairn.model import Columns, LinkContext, Location, Node, NodeKind, ParsedFile, WrittenLink
+from cairn.model import Columns, Finding, LinkContext, Location, Node, NodeKind, ParsedFile, Severity, WrittenLink
 
 EXTENSIONS = (".py",)
 
 PYTHON = Language(tree_sitter_python.language())
 DEFINITION_TYPES = ("function_definition", "class_definition")
 DESIGN_PREFIX = "Design:"
+INTERNAL_PREFIX = "Internal:"
 
 
 @dataclass
@@ -85,7 +86,11 @@ def read_python(path: str, text: str) -> ParsedFile:
     symbols = _find_symbols(path, root)
     test_file = _is_test_file(path)
     for symbol in symbols:
-        result.nodes.append(_symbol_node(path, symbol, test_file, lines))
+        node = _symbol_node(path, symbol, test_file, lines)
+        result.nodes.append(node)
+        if node.internal_reason == "":
+            message = f"test {node.id!r} is marked {INTERNAL_PREFIX!r} without a reason"
+            result.findings.append(Finding(Severity.ERROR, message, node.location))
 
     if module_docstring is not None:
         result.links.extend(_links_in_docstring(path, module_docstring, origin=path, is_module=True))
@@ -159,17 +164,75 @@ def _symbol_node(path: str, symbol: _Symbol, test_file: bool, lines: list[str]) 
     name = symbol.qualified_name.rsplit(".", 1)[-1]
     is_test = test_file and symbol.is_function and name.startswith("test")
     content = " ".join(_code_content(definition) for definition in symbol.definitions)
+    text = "\n\n".join(_docstring_text(docstring) for docstring in symbol.docstrings)
+    claim = None
+    internal_reason = None
+    if is_test:
+        claim = claim_of(text)
+        internal_reason = internal_reason_of(text)
     return Node(
         id=symbol.node_id,
         kind=NodeKind.SYMBOL,
         location=Location(path, symbol.first_line),
         end_line=symbol.last_line,
         title=symbol.qualified_name,
-        text="\n\n".join(_docstring_text(docstring) for docstring in symbol.docstrings),
+        text=text,
         is_test=is_test,
+        claim=claim,
+        internal_reason=internal_reason,
         fingerprint=fingerprint(content),
         source_text="\n".join(lines[symbol.first_line - 1 : symbol.last_line]),
     )
+
+
+def claim_of(docstring: str) -> str | None:
+    """Return a test's claim: the first paragraph of its docstring, its lines joined by single spaces.
+
+    Implements [[REQ-QRY-018]].
+
+    Args:
+        docstring: The docstring's text, without its quotes.
+
+    Returns:
+        The claim, or None when the docstring is empty.
+    """
+    paragraphs = _paragraphs(docstring)
+    if not paragraphs:
+        return None
+    return paragraphs[0]
+
+
+def internal_reason_of(docstring: str) -> str | None:
+    """Return why a test is marked internal: the rest of a paragraph after the claim that starts with `Internal:`.
+
+    Implements [[REQ-LNK-015]].
+
+    Args:
+        docstring: The docstring's text, without its quotes.
+
+    Returns:
+        The reason; an empty string for a mark with no reason, which is an error; None when there is no mark.
+    """
+    for paragraph in _paragraphs(docstring)[1:]:
+        if paragraph.startswith(INTERNAL_PREFIX):
+            return paragraph.removeprefix(INTERNAL_PREFIX).strip()
+    return None
+
+
+def _paragraphs(text: str) -> list[str]:
+    """Return the paragraphs of a docstring, each with its lines stripped and joined by single spaces."""
+    paragraphs = []
+    current: list[str] = []
+    for line in text.splitlines():
+        if line.strip():
+            current.append(line.strip())
+            continue
+        if current:
+            paragraphs.append(" ".join(current))
+            current = []
+    if current:
+        paragraphs.append(" ".join(current))
+    return paragraphs
 
 
 def _code_content(node: SyntaxNode) -> str:

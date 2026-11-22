@@ -72,7 +72,7 @@ def at(path: Path, line: int, character: int) -> dict[str, object]:
 def test_a_broken_link_in_an_open_file_is_a_diagnostic_on_the_link_itself(client: LspClient, repository: Path) -> None:
     """A broken link in an open file is reported as an error that covers the link, not the rest of its line.
 
-    Tests [[REQ-EDT-001]].
+    Tests [[REQ-EDT-011]].
     """
     line = DESIGN.splitlines()[5]
     link_start = line.index("[[REQ-ACC-009]]")
@@ -89,7 +89,7 @@ def test_a_broken_link_in_an_open_file_is_a_diagnostic_on_the_link_itself(client
 def test_go_to_definition_opens_the_line_the_target_is_defined_on(client: LspClient, repository: Path) -> None:
     """Go to definition on a link opens the file and line where its target is defined.
 
-    Tests [[REQ-EDT-001]] and [[REQ-EDT-002]].
+    Tests [[REQ-EDT-008]] and [[REQ-EDT-002]].
     """
     (result,) = client.request("textDocument/definition", at(repository / "docs/design.md", 5, 8))
 
@@ -104,7 +104,7 @@ def test_go_to_definition_names_the_whole_link_so_the_editor_underlines_all_of_i
 
     Without this, an editor underlines only the word under the mouse: `REQ`, `ACC` or `001`.
 
-    Tests [[REQ-EDT-001]].
+    Tests [[REQ-EDT-008]].
     """
     line = DESIGN.splitlines()[5]
     link_start = line.index("[[REQ-ACC-001]]")
@@ -119,7 +119,7 @@ def test_go_to_definition_names_the_whole_link_so_the_editor_underlines_all_of_i
 def test_go_to_definition_answers_with_a_location_when_the_editor_cannot_take_a_range(repository: Path) -> None:
     """An editor that does not support location links still gets the target's file and line.
 
-    Tests [[REQ-EDT-001]].
+    Tests [[REQ-EDT-008]].
     """
     server = start(repository, capabilities={})
     try:
@@ -134,7 +134,7 @@ def test_go_to_definition_answers_with_a_location_when_the_editor_cannot_take_a_
 def test_hover_on_a_link_shows_its_target(client: LspClient, repository: Path) -> None:
     """Hover on a link shows the target's ID, title and text, and covers the whole link.
 
-    Tests [[REQ-EDT-001]].
+    Tests [[REQ-EDT-009]].
     """
     line = DESIGN.splitlines()[5]
 
@@ -150,7 +150,7 @@ def test_hover_on_a_link_shows_its_target(client: LspClient, repository: Path) -
 def test_find_references_on_a_heading_lists_the_links_to_it(client: LspClient, repository: Path) -> None:
     """Find references on a requirement's heading lists every place that links to it.
 
-    Tests [[REQ-EDT-001]].
+    Tests [[REQ-EDT-010]].
     """
     params = at(repository / "docs/spec/accuracy.md", 2, 5) | {"context": {"includeDeclaration": False}}
 
@@ -174,7 +174,7 @@ def test_completion_after_double_brackets_offers_matching_ids(client: LspClient,
 def test_diagnostics_follow_unsaved_edits(client: LspClient, repository: Path) -> None:
     """Fixing a broken link in an open file clears its diagnostic before the file is saved.
 
-    Tests [[REQ-EDT-001]].
+    Tests [[REQ-EDT-011]].
     """
     notes = repository / "docs/notes.md"
     published_before_opening = client.times_published(notes.as_uri())

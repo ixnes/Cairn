@@ -1,10 +1,13 @@
-"""What an editor asks of the link graph: the link at a position, where it goes, what to show on hover, what links to a
-node, and which IDs complete a link being typed.
+"""What an editor asks of the link graph.
+
+The link at a position, where it goes, what to show on hover, what links to a node, and which IDs complete a link
+being typed.
 
 Every function here takes plain values (paths, lines, columns, text) and the graph, so the language server stays a thin
 layer over them. Lines and columns count from 0 here, as editors count them; the graph's locations count lines from 1.
 
-Implements [[REQ-EDT-001]] (go to target, hover, references) and [[REQ-EDT-007]].
+Implements [[REQ-EDT-008]], [[REQ-EDT-009]], [[REQ-EDT-010]], the diagnostics of [[REQ-EDT-011]], and
+[[REQ-EDT-007]].
 Design: [[design/editor#navigation]]
 """
 

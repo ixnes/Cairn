@@ -81,6 +81,7 @@ class Location:
     line: int
 
     def __str__(self) -> str:
+        """Return the location as `path:line`."""
         return f"{self.path}:{self.line}"
 
 
@@ -107,6 +108,9 @@ class Node:
         notes: The notes of a requirement.
         fields: The field lines under a heading.
         is_test: Whether a code node is a test.
+        claim: A test's claim, as its language adapter finds it, or None when it has none ([[REQ-QRY-016]]).
+        internal_reason: Why a test is marked internal: an empty string for a mark with no reason, None when it is
+            not marked ([[REQ-LNK-014]]).
         source_id: The source a requirement belongs to.
         fingerprint: A hash of the node's content with formatting ignored, so it changes only when the meaning may
             have ([[REQ-FP-001]], [[REQ-FP-002]], [[REQ-FP-003]]).
@@ -123,6 +127,8 @@ class Node:
     notes: str = ""
     fields: tuple[Field, ...] = ()
     is_test: bool = False
+    claim: str | None = None
+    internal_reason: str | None = None
     source_id: str | None = None
     fingerprint: str = ""
     source_text: str = ""
@@ -179,6 +185,7 @@ class Finding:
     columns: Columns | None = None
 
     def __str__(self) -> str:
+        """Return the finding as `path:line: severity: message`."""
         where = f"{self.location}: " if self.location else ""
         return f"{where}{self.severity.value}: {self.message}"
 
