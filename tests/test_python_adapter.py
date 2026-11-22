@@ -157,3 +157,29 @@ def test_a_line_is_governed_by_every_enclosing_anchor_innermost_first() -> None:
         "src/accuracy.py::Worksheet",
         "src/accuracy.py",
     ]
+
+
+COLUMNS_CODE = '''\
+def check(value):
+    """Check one point. [[REQ-ACC-001]]
+
+    Also [[REQ-ACC-002]].
+    """
+    return value  # [[REQ-ACC-003]]
+'''
+
+
+def test_links_in_docstrings_and_comments_record_their_columns_in_the_file() -> None:
+    """A link in a docstring or comment records the columns it covers on its line of the file, not of the docstring.
+
+    Tests [[REQ-EDT-001]].
+    """
+    lines = COLUMNS_CODE.splitlines()
+
+    links = read_python("src/check.py", COLUMNS_CODE).links
+
+    for link in links:
+        assert link.columns is not None
+        line = lines[link.location.line - 1]
+        assert line[link.columns.start : link.columns.end] == f"[[{link.target}]]"
+    assert [link.target for link in links] == ["REQ-ACC-001", "REQ-ACC-002", "REQ-ACC-003"]

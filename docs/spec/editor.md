@@ -11,6 +11,11 @@ that links to a node, and offers clearing a suspect link as a code action.
 The VS Code extension starts cairn's language server and passes its features to the editor. It contains no link logic
 of its own.
 
+### Link completion {#REQ-EDT-007}
+
+While a link is being typed, after `[[`, the language server offers the IDs that begin with what has been typed:
+requirements, doc pages and sections, and code nodes, each with its title.
+
 ### Review panel {#REQ-EDT-003}
 
 The VS Code extension has a review panel that lists pending clearances grouped by cause, shows each one's difference and

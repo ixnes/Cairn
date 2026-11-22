@@ -6,7 +6,7 @@ Links are found everywhere except in code blocks and code spans.
 
 Implements [[REQ-FMT-001]], [[REQ-FMT-002]], [[REQ-FMT-003]], [[REQ-FMT-004]], [[REQ-FMT-005]], [[REQ-FMT-006]],
 [[REQ-FMT-007]], [[REQ-FMT-008]], and the pattern rule of [[REQ-SRC-004]].
-Design: [[decisions#requirement-format]]
+Design: [[design/reading#markdown]]
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from cairn.config import Config, Source
 from cairn.links import LINK_PATTERN, find_links
 from cairn.model import (
+    Columns,
     Field,
     Finding,
     LinkContext,
@@ -301,6 +302,7 @@ def _find_written_links(
                     origin=origin,
                     location=Location(path, index + 1),
                     context=context,
+                    columns=Columns(found.start, found.end),
                 )
             )
     return written

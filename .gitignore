@@ -12,3 +12,6 @@ site/
 .cairn/index/
 .cairn/log/
 .coverage
+editors/vscode/node_modules/
+editors/vscode/out/
+*.vsix

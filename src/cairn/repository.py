@@ -4,11 +4,13 @@ Files are listed with git, so cairn reads exactly the files git would track and 
 
 Serves the principle [[approach#portable]]: listing files through git, not a build system, is what lets cairn run in
 any git repository.
+Design: [[design/reading#listing]]
 """
 
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 from cairn.adapters import python
@@ -38,18 +40,27 @@ def list_files(root: Path) -> list[str]:
     return sorted(path for path in paths if (root / path).is_file())
 
 
-def read_files(config: Config, paths: list[str]) -> list[ParsedFile]:
+def read_files(config: Config, paths: list[str], open_files: Mapping[str, str] | None = None) -> list[ParsedFile]:
     """Read every Markdown and supported code file among `paths` and return what each reader found.
 
     Files of other types are skipped. A file that is not valid UTF-8 is reported as an error finding.
+
+    Args:
+        config: The repository's config.
+        paths: Repository-relative paths, with `/` separators.
+        open_files: Text to use instead of what is on disk, by path, such as files open in an editor with unsaved
+            changes.
     """
+    open_files = open_files or {}
     parsed = []
     for path in paths:
         reader_kind = _reader_kind(path)
         if reader_kind is None:
             continue
         try:
-            text = (config.root / path).read_text(encoding="utf-8")
+            text = open_files.get(path)
+            if text is None:
+                text = (config.root / path).read_text(encoding="utf-8")
         except UnicodeDecodeError:
             unreadable = ParsedFile()
             unreadable.findings.append(Finding(Severity.ERROR, "file is not valid UTF-8", Location(path, 1)))

@@ -1,6 +1,7 @@
 """Describing one node and its links, for `cairn show`.
 
 Implements the `cairn show` command of [[plan#slice-1]].
+Design: [[design/graph#commands]]
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ def describe(graph: Graph, node_id: str) -> str:
         KeyError: There is no node with this ID.
     """
     node = graph.nodes[node_id]
-    lines = [f"{node.id}  ({_kind_label(node)})", f"  at {node.location}"]
+    lines = [f"{node.id}  ({kind_label(node)})", f"  at {node.location}"]
     if node.title and node.title != node.id:
         lines.append(f"  title: {node.title}")
     for node_field in node.fields:
@@ -60,7 +61,8 @@ def describe(graph: Graph, node_id: str) -> str:
     return "\n".join(lines)
 
 
-def _kind_label(node: Node) -> str:
+def kind_label(node: Node) -> str:
+    """Return what kind of node this is, in words: "requirement in source spec", "test", "section"."""
     if node.kind is NodeKind.REQUIREMENT:
         return f"requirement in source {node.source_id}"
     if node.is_test:
@@ -70,7 +72,7 @@ def _kind_label(node: Node) -> str:
 
 def _describe_link(graph: Graph, link: Link, node_id: str) -> str:
     other = _other_end(link, node_id)
-    if _subject_of(graph, link) == node_id:
+    if subject_of(graph, link) == node_id:
         label = ACTIVE_LABELS[link.relation]
     else:
         label = PASSIVE_LABELS[link.relation]
@@ -78,7 +80,7 @@ def _describe_link(graph: Graph, link: Link, node_id: str) -> str:
     return f"{label} {other}  (written at {written_at})"
 
 
-def _subject_of(graph: Graph, link: Link) -> str:
+def subject_of(graph: Graph, link: Link) -> str:
     """Return the end of the link that does the implementing, testing, refining or explaining."""
     if link.relation is Relation.REFINES:
         return link.origin

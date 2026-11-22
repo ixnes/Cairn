@@ -1,12 +1,13 @@
 # Architecture
 
-What cairn is made of and how the parts talk. Why cairn exists is in [[approach]]; the goals are in [[spec/use]]; the
-reasons for the shape are in [[decisions]]. Nothing below is built yet; [[plan]] says when each part arrives.
+What cairn is made of and how the parts talk. Why cairn exists is in [[approach]]; what it must do is in
+[[spec/index]]. How each built part works, and why it works that way, is in its design page, linked from the table
+below; [[decisions]] keeps the history of how it got there. [[plan]] says when each part arrives.
 
 ## Concepts {#concepts}
 explains: [[REQ-LNK-002]], [[REQ-LNK-005]], [[REQ-ANC-001]]
 
-- **Node**: anything a link can point at. Four kinds: an **requirement** (from a source), a **doc section** (a heading
+- **Node**: anything a link can point at. Four kinds: a **requirement** (from a source), a **doc section** (a heading
   in a doc page), a **code anchor** (a module, symbol or region) and a **test** (a code anchor the language adapter
   identifies as a test).
 - **Link**: `[[target]]` written somewhere, attached to the node it is written in. A **tracked** link has a relation
@@ -48,21 +49,23 @@ flowchart TD
 
 | Part | Job | Module |
 |---|---|---|
-| Data types | The nodes, links and findings that pass between modules | `cairn.model` (built) |
-| Config | Read `cairn.toml`: docs root, sources, rule overrides, settings | `cairn.config` (built) |
-| Repository | List the files git tracks and send each to its reader | `cairn.repository` (built) |
-| Link syntax | Find `[[links]]` in a line, outside code spans | `cairn.links` (built) |
-| Markdown reader | Find headings, IDs, field lines, statements, notes and links in Markdown | `cairn.markdown` (built) |
-| Language adapters | Per language: comments and docstrings, symbols and qualified names, tests, normalized bodies | `cairn.adapters.<language>` (Python built) |
-| Link graph | Nodes and links from all files; resolving targets; inferring relations | `cairn.graph` (built) |
+| Data types | The nodes, links and findings that pass between modules | `cairn.model` (built; [[design/reading#parsed-file]]) |
+| Config | Read `cairn.toml`: docs root, sources, rule overrides, settings | `cairn.config` (built; [[design/reading#config]]) |
+| Repository | List the files git tracks and send each to its reader | `cairn.repository` (built; [[design/reading#listing]]) |
+| Link syntax | Find `[[links]]` in a line, outside code spans | `cairn.links` (built; [[design/reading#link-syntax]]) |
+| Markdown reader | Find headings, IDs, field lines, statements, notes and links in Markdown | `cairn.markdown` (built; [[design/reading#markdown]]) |
+| Language adapters | Per language: comments and docstrings, symbols and qualified names, tests, normalized bodies | `cairn.adapters.<language>` (Python built; [[design/python]]) |
+| Link graph | Nodes and links from all files; resolving targets; inferring relations | `cairn.graph` (built; [[design/graph]]) |
 | Index cache | Parsed files kept on disk in `.cairn/index/`, re-read when a file changes | `cairn.index` |
 | Tracking | Fingerprints, `cairn.lock`, snapshots, rules, link-set events, clearance | `cairn.tracking` |
 | Command registry | Query commands defined once, as typed functions | `cairn.commands` |
-| CLI | Commands for people and scripts | `cairn.cli` (built: `check`, `show`) |
-| Show | Describe one node and its links | `cairn.show` (built; moves into the command registry in slice 2) |
+| CLI | Commands for people and scripts | `cairn.cli` (built: `check`, `show`, `diff`, `lsp`; [[design/graph#commands]]) |
+| Navigation | What the editor asks of the graph: the link at a position, its target, hover text, references, completions | `cairn.navigation` (built; [[design/editor#navigation]]) |
+| Diff | What changed in intent between a revision and the working tree | `cairn.diff` (built; [[design/diff]]) |
+| Show | Describe one node and its links | `cairn.show` (built; [[design/graph#commands]]; moves into the command registry in slice 2) |
 | MCP server | Six tools for agents | `cairn.mcp` |
-| Language server | Editor features over LSP (pygls) | `cairn.lsp` |
-| VS Code client | Starts the language server; the review panel | `editors/vscode` (TypeScript) |
+| Language server | Editor features over LSP (pygls) | `cairn.lsp` (basics built in slice 1b; [[design/editor]]) |
+| VS Code client | Starts the language server; the review panel | `editors/vscode` (TypeScript; starts the server; [[design/editor#client]]) |
 | MkDocs plugin | Renders links, fields and status in the docs site | `cairn.mkdocs` |
 
 The core never imports a frontend. Frontends only call the command registry and the graph.
@@ -85,10 +88,14 @@ cairn.toml            cairn's config for this repository
 AGENTS.md             rules for coding agents
 docs/
   spec/               the spec: requirements, one page per area
-  decisions.md        why cairn is the way it is
+  approach.md         why cairn exists, and how its intent is reviewed
   architecture.md     this page
+  design/             how each built part works and why, one page per part
+  decisions.md        the history of the choices that shaped cairn
   plan.md             the slices
   changes/            one change page per slice or branch
+  testing.md          how the tests are written and reviewed
+  style.md            how code is written
 src/cairn/            the Python package
 tests/                pytest tests, linked to requirements
 ```

@@ -12,9 +12,11 @@ no longer hold. This file is for coding agents; read it first.
 ## Read before changing anything
 
 1. [[approach]]: why cairn exists and how its docs, links and tests are meant to be reviewed.
-2. [[spec/index]] (`docs/spec/`): what cairn must do, as requirements with IDs.
-3. [[decisions]]: why it is that way, including what was rejected.
-4. [[architecture]]: the parts and how they talk.
+2. [[spec/index]] (`docs/spec/`): what cairn must do, as requirements with IDs. Before writing or proposing one,
+   read [[requirements]].
+3. [[decisions]]: the history of how it came to be this way, including what was rejected.
+4. [[architecture]]: the parts and how they talk, with a design page per built part (`docs/design/`) saying how it
+   works. Read the design page of a part before changing it.
 5. [[plan]]: which slice is being built and what is out of scope for it.
 6. [[style]]: how code is written.
 7. [[testing]]: how tests are written and laid out.
@@ -32,8 +34,8 @@ no longer hold. This file is for coding agents; read it first.
    way: fix the code, or flag the claim.
 3. **Legible code is second only to the spec.** When a choice is between code that is shorter, cleverer, more
    general or faster (without a measured need) and code that is easier to read, choose easier to read. See [[style]].
-4. **Docs change in the same commit as the behavior.** Docstrings, spec links and docs are updated with the code, not
-   later.
+4. **Docs change in the same commit as the behavior.** Docstrings, spec links, design pages and docs are updated with
+   the code, not later.
 5. **Do not claim what you did not run.** Say what you ran and its result, and what you could not run and why.
 6. **Keep the change page current.** Each slice or branch has one page in `docs/changes/` with: Summary, Intent changes,
    Decisions, Changes, Verification, Open questions. Entries are never deleted; a reversal is added beside the entry,
@@ -45,6 +47,7 @@ no longer hold. This file is for coding agents; read it first.
   page or section (`[[decisions#rules]]`). See [[spec/links]].
 - Code links to the requirements it implements in its docstrings. A test's docstring starts with its claim, in a
   paragraph of its own, then links the requirements it tests ([[testing#claims]]).
+- Each module's docstring ends with a `Design:` line linking the design page or section that explains it.
 - Public modules, classes and functions have Google-style docstrings that say what they do, their arguments, what they
   raise and any side effect.
 - Use the plain vocabulary of [[REQ-USE-005]]: *review*, not *approval*; *link graph*, not *traceability*; `tests`, not

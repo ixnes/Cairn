@@ -3,7 +3,7 @@
 Markdown, docstrings and comments all use the same link syntax, so every reader finds links with this module.
 
 Implements [[REQ-LNK-001]] and [[REQ-LNK-011]].
-Design: [[decisions#links]]
+Design: [[design/reading#link-syntax]]
 """
 
 from __future__ import annotations
@@ -25,10 +25,14 @@ class FoundLink:
     Attributes:
         target: The text between the brackets, without surrounding spaces.
         explicit_relation: The text inside `{...}` after the link, or None if there is none.
+        start: The column of the first `[`, counting from 0.
+        end: The column just after the link, and after its `{relation}` if it has one.
     """
 
     target: str
     explicit_relation: str | None
+    start: int = 0
+    end: int = 0
 
 
 def find_links(line: str) -> list[FoundLink]:
@@ -40,7 +44,9 @@ def find_links(line: str) -> list[FoundLink]:
         explicit_relation = match.group(2)
         if explicit_relation is not None:
             explicit_relation = explicit_relation.strip()
-        found.append(FoundLink(target=target, explicit_relation=explicit_relation))
+        found.append(
+            FoundLink(target=target, explicit_relation=explicit_relation, start=match.start(), end=match.end())
+        )
     return found
 
 

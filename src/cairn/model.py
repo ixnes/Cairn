@@ -132,6 +132,7 @@ class WrittenLink:
         origin: The ID of the node the link is written in, or None when the file it is in is not a node.
         location: Where the link is written.
         context: Where the link is written, for inferring its relation.
+        columns: The columns the link covers on its line, so a problem with it can be shown on the link alone.
     """
 
     target: str
@@ -139,15 +140,37 @@ class WrittenLink:
     origin: str | None
     location: Location
     context: LinkContext
+    columns: Columns | None = None
+
+
+@dataclass(frozen=True)
+class Columns:
+    """The columns a link covers on its line, counting from 0: from its first `[` to just after its last character.
+
+    Attributes:
+        start: The column of the first `[`.
+        end: The column just after the link, and after its `{relation}` if it has one.
+    """
+
+    start: int
+    end: int
 
 
 @dataclass(frozen=True)
 class Finding:
-    """Something `cairn check` reports."""
+    """Something `cairn check` reports.
+
+    Attributes:
+        severity: Whether it is an error or a warning.
+        message: What is wrong, in a sentence.
+        location: The file and line, or None for a problem that is not in a file.
+        columns: For a problem with one link, the columns that link covers; None when the problem is the whole line.
+    """
 
     severity: Severity
     message: str
     location: Location | None = None
+    columns: Columns | None = None
 
     def __str__(self) -> str:
         where = f"{self.location}: " if self.location else ""

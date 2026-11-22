@@ -8,7 +8,8 @@ Note: The tests written in slice 1 predate these rules and are being reworked to
 ## Reviewing the tests {#review}
 
 Do not start from the test files. Start from a requirement: `uv run cairn show REQ-LNK-007` lists the tests linked to
-it, and, once [[REQ-QRY-016]] is built, their claims. Then:
+it, and, once [[REQ-QRY-016]] is built, their claims. It also lists the design section that explains the
+requirement: read that first, so you know the story of the code the tests call. Then:
 
 1. Read the claims. Together they should say exactly how the requirement behaves. A missing case is a missing sentence.
 2. Open each test you have not seen before and check that its body enforces its claim, and nothing weaker.

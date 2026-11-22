@@ -5,9 +5,10 @@ so docs cannot silently drift from code, and it lets coding agents follow the li
 instead of grepping and reading unrelated files.
 
 It is a development aid: its outputs are records of developer review, not quality records
-([docs/spec/use.md](docs/spec/use.md)).
+([docs/approach.md](docs/approach.md#not-quality-records)).
 
-**Status:** slice 1. `cairn check` and `cairn show` work for Markdown and Python. See [docs/plan.md](docs/plan.md).
+**Status:** slice 1b. `cairn check`, `cairn show` and `cairn diff` work for Markdown and Python, and a VS Code
+extension ([editors/vscode](editors/vscode/README.md)) follows links in the editor. See [docs/plan.md](docs/plan.md).
 
 ## Where to start
 
@@ -25,4 +26,5 @@ uv sync
 uv run pytest
 uv run cairn check
 uv run cairn show REQ-LNK-001
+uv run cairn diff main
 ```

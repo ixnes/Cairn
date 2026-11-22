@@ -203,3 +203,31 @@ def test_a_same_page_anchor_in_a_file_that_is_not_a_page_is_broken() -> None:
     files["README.md"] = "See [[#tolerances]].\n"
 
     assert messages(graph_of(files)) == ["README.md:1: error: link target '#tolerances' does not exist"]
+
+
+def test_a_problem_with_a_link_records_the_columns_of_that_link() -> None:
+    """A broken link's finding records the columns the link covers, so an editor can mark the link alone.
+
+    Tests [[REQ-EDT-001]].
+    """
+    files = build()
+    line = "See [[REQ-ACC-002]] and [[REQ-ACC-01]] here."
+    files["docs/design.md"] = DESIGN + "\n" + line + "\n"
+
+    (finding,) = graph_of(files).findings
+
+    assert finding.columns is not None
+    assert line[finding.columns.start : finding.columns.end] == "[[REQ-ACC-01]]"
+
+
+def test_a_problem_that_is_not_about_one_link_records_no_columns() -> None:
+    """A finding about a whole heading, such as an ID used twice, has no columns, so it covers its line.
+
+    Tests [[REQ-EDT-001]].
+    """
+    files = build()
+    files["docs/spec/more.md"] = "### Again {#REQ-ACC-001}\n\nDuplicate.\n"
+
+    (finding,) = graph_of(files).findings
+
+    assert finding.columns is None

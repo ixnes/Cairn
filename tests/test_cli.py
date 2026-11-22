@@ -1,31 +1,13 @@
 """Tests for the command line, on real repositories."""
 
-import subprocess
 from pathlib import Path
 
 import pytest
 
 from cairn.cli import EXIT_CANNOT_RUN, EXIT_OK, EXIT_PROBLEMS, main
+from support import CONFIG, make_repository
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
-
-
-def make_repository(root: Path, files: dict[str, str]) -> None:
-    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
-    for path, text in files.items():
-        (root / path).parent.mkdir(parents=True, exist_ok=True)
-        (root / path).write_text(text, encoding="utf-8")
-
-
-CONFIG = """\
-docs_root = "docs"
-
-[[source]]
-id = "spec"
-path = "docs/spec"
-mode = "editable"
-id_pattern = 'REQ-[A-Z]+-\\d{3}'
-"""
 
 
 def test_check_fails_on_a_broken_link(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

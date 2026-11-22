@@ -1,7 +1,8 @@
 # Spec
 
 What cairn must do, as a list of requirements. Each requirement is a heading with an ID and a statement. The reasons are
-not here; they are in [[decisions]] and, as the project grows, in design docs that `explains:` link to the requirements.
+not here; they are in the design docs that `explains:` link to the requirements. How to write a good requirement is in
+[[requirements]].
 
 Requirements are grouped by area:
 

@@ -3,7 +3,7 @@
 The config names the docs root and declares the sources that requirements come from.
 
 Implements [[REQ-SRC-001]], [[REQ-SRC-002]], and the overlap rule of [[REQ-SRC-004]].
-Design: [[decisions#sources]]
+Design: [[design/reading#config]]
 """
 
 from __future__ import annotations

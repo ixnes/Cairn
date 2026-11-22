@@ -5,7 +5,7 @@ named by its file path and qualified name (`src/cairn/graph.py::Graph.resolve`).
 attaches to a code anchor by the rules of [[REQ-ANC-002]].
 
 Implements [[REQ-ANC-001]], [[REQ-ANC-002]], [[REQ-ANC-004]], [[REQ-LNK-003]] and [[REQ-LNK-009]].
-Design: [[decisions#anchors]]
+Design: [[design/python]]
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from tree_sitter import Language, Parser
 from tree_sitter import Node as SyntaxNode
 
 from cairn.links import find_links
-from cairn.model import LinkContext, Location, Node, NodeKind, ParsedFile, WrittenLink
+from cairn.model import Columns, LinkContext, Location, Node, NodeKind, ParsedFile, WrittenLink
 
 EXTENSIONS = (".py",)
 
@@ -90,7 +90,7 @@ def read_python(path: str, text: str) -> ParsedFile:
     first_statement_line = _first_statement_line(root)
     for comment in _comments(root):
         origin = _anchor_for_comment(comment, lines, symbols, first_statement_line, module_id=path)
-        result.links.extend(_links_in_text(path, _text_of(comment), comment.start_point.row + 1, origin))
+        result.links.extend(_links_in_comment(path, comment, origin))
 
     return result
 
@@ -187,38 +187,51 @@ def _docstring_text(docstring: SyntaxNode | None) -> str:
 
 
 def _links_in_docstring(path: str, docstring: SyntaxNode, origin: str, is_module: bool) -> list[WrittenLink]:
-    first_line = docstring.start_point.row + 1
     written = []
-    for offset, line in enumerate(_text_of(docstring).splitlines()):
+    for line_number, column_shift, line in _lines_of(docstring):
         context = LinkContext.CODE_ANCHOR
         if is_module and line.strip().startswith(DESIGN_PREFIX):
             context = LinkContext.DESIGN_LINE
-        for found in find_links(line):
-            written.append(
-                WrittenLink(
-                    target=found.target,
-                    explicit_relation=found.explicit_relation,
-                    origin=origin,
-                    location=Location(path, first_line + offset),
-                    context=context,
-                )
-            )
+        written.extend(_links_in_line(path, line, line_number, column_shift, origin, context))
     return written
 
 
-def _links_in_text(path: str, text: str, first_line: int, origin: str) -> list[WrittenLink]:
+def _links_in_comment(path: str, comment: SyntaxNode, origin: str) -> list[WrittenLink]:
     written = []
-    for offset, line in enumerate(text.splitlines()):
-        for found in find_links(line):
-            written.append(
-                WrittenLink(
-                    target=found.target,
-                    explicit_relation=found.explicit_relation,
-                    origin=origin,
-                    location=Location(path, first_line + offset),
-                    context=LinkContext.CODE_ANCHOR,
-                )
+    for line_number, column_shift, line in _lines_of(comment):
+        written.extend(_links_in_line(path, line, line_number, column_shift, origin, LinkContext.CODE_ANCHOR))
+    return written
+
+
+def _lines_of(node: SyntaxNode) -> list[tuple[int, int, str]]:
+    """Return a node's text line by line, each with its line number in the file (from 1) and the column it starts at.
+
+    The first line starts where the node starts; later lines start at column 0, because the node's text keeps their
+    indentation.
+    """
+    first_line = node.start_point.row + 1
+    lines = []
+    for offset, line in enumerate(_text_of(node).splitlines()):
+        column_shift = node.start_point.column if offset == 0 else 0
+        lines.append((first_line + offset, column_shift, line))
+    return lines
+
+
+def _links_in_line(
+    path: str, line: str, line_number: int, column_shift: int, origin: str, context: LinkContext
+) -> list[WrittenLink]:
+    written = []
+    for found in find_links(line):
+        written.append(
+            WrittenLink(
+                target=found.target,
+                explicit_relation=found.explicit_relation,
+                origin=origin,
+                location=Location(path, line_number),
+                context=context,
+                columns=Columns(found.start + column_shift, found.end + column_shift),
             )
+        )
     return written
 
 

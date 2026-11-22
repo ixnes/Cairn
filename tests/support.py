@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import subprocess
 from pathlib import Path
 
 from cairn.adapters.python import read_python
@@ -38,3 +39,38 @@ def graph_of(files: dict[str, str], config: Config | None = None) -> Graph:
 def messages(graph: Graph) -> list[str]:
     """Return every finding of a graph as text."""
     return [str(finding) for finding in graph.findings]
+
+
+# A `cairn.toml` for repositories made on disk: docs in `docs`, requirements in `docs/spec`.
+CONFIG = """\
+docs_root = "docs"
+
+[[source]]
+id = "spec"
+path = "docs/spec"
+mode = "editable"
+id_pattern = 'REQ-[A-Z]+-\\d{3}'
+"""
+
+
+def make_repository(root: Path, files: dict[str, str]) -> None:
+    """Make a git repository at `root` holding the given files, keyed by repository-relative path.
+
+    Nothing is committed.
+    """
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    write_files(root, files)
+
+
+def write_files(root: Path, files: dict[str, str]) -> None:
+    """Write files under `root`, keyed by repository-relative path, making folders as needed."""
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8")
+
+
+def commit_all(root: Path, message: str) -> None:
+    """Commit every file in the repository at `root`, with a fixed author so no git identity is needed."""
+    subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+    identity = ["-c", "user.name=cairn tests", "-c", "user.email=tests@example.invalid"]
+    subprocess.run(["git", *identity, "commit", "-q", "-m", message], cwd=root, check=True)

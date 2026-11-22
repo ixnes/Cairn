@@ -1,0 +1,114 @@
+# The editor
+
+How cairn works inside an editor: a language server that answers go to definition, hover, find references and
+completion on links and reports problems as you type, and a VS Code extension that starts it. Built in slice 1b
+([[plan#slice-1b]]).
+
+## The story {#story}
+
+The editor starts `cairn lsp` and talks to it over stdin and stdout with the Language Server Protocol (LSP), a standard
+set of JSON messages most editors speak. When the editor opens the repository, the server reads the config and builds
+the link graph ([[design/graph]]). Every time an open file changes, the server rebuilds the graph with the unsaved text
+and publishes `cairn check`'s findings as diagnostics ([[#rebuilding]]). When you hover, Ctrl+click, ask for references
+or type `[[`, the editor sends a request with the file and cursor position; the server finds the link at that position
+and answers from the graph.
+
+The work is split in three, so each part is small:
+
+- [[src/cairn/navigation.py]] holds everything the editor asks of the graph, as plain functions of paths, lines,
+  columns and text ([[#navigation]]). It knows nothing about LSP, and is tested without a server.
+- [[src/cairn/lsp.py]] is the server: it keeps the graph current and translates between LSP messages and the navigation
+  functions. It holds no link logic.
+- `editors/vscode` is the VS Code extension: it only starts the server ([[#client]]).
+
+## Rebuilding on every change {#rebuilding}
+explains: [[REQ-EDT-001]]
+
+The server keeps its state in one small object: the config, the file list, the current graph, and which files it last
+published diagnostics for. On open, change and close it rebuilds the whole graph, reading open files from the editor's
+unsaved text and the rest from disk ([[design/reading#listing]]). On save it also asks git for the file list again,
+which catches new files. A full rebuild takes about 0.1 s on this repository, so there is no cache and no debounce.
+When the repository grows, an index cache ([[architecture#parts]]) is where this would change.
+
+## Navigation {#navigation}
+explains: [[REQ-EDT-001]]
+
+[[src/cairn/navigation.py]] answers, for a file, a line and a column:
+
+- [[src/cairn/navigation.py::link_at]]: which link covers the column, using the columns
+  [[src/cairn/links.py::find_links]] records ([[design/reading#link-syntax]]).
+- [[src/cairn/navigation.py::link_target_at]]: that link and the node it resolves to, through
+  [[src/cairn/graph.py::Graph.resolve]]. A broken link has no target.
+- [[src/cairn/navigation.py::node_at]]: the innermost node whose lines include the line, for requests made on a heading
+  or inside a function rather than on a link.
+- [[src/cairn/navigation.py::hover_text]], [[src/cairn/navigation.py::references_to]] and
+  [[src/cairn/navigation.py::completions]]: the answers to the requests below.
+
+Navigation counts lines and columns from 0, as editors do; the graph's locations count lines from 1.
+
+## Go to definition and hover {#definition}
+explains: [[REQ-EDT-001]]
+
+Go to definition on a link answers with where its target is defined: the heading of a requirement or section, the
+first line of a page, the definition of a code symbol. The answer is a **location link**, which also names the whole
+`[[...]]` as where it starts from; without that, VS Code underlines only the word under the mouse (`REQ`, `LNK` or
+`009`). An editor that cannot take location links gets a plain location.
+
+Hover shows the target's ID and kind, its title and text (cut at 800 characters), and its links, labelled from the
+target's side as `cairn show` labels them ([[design/graph#commands]]), and it covers the whole link.
+
+On a Markdown heading, VS Code's own Markdown support finds the heading as its own definition and falls back to Find
+All References, which lists cairn's references too. So Ctrl+click on a heading lists what links to it. This is VS
+Code's behavior, kept on purpose.
+
+## Find references {#references}
+explains: [[REQ-EDT-001]]
+
+Find references on a link lists every place that links to its target; on a line that is not a link, it uses the node
+around the cursor, so it works on a heading or inside a function. The places are the locations of every tracked link
+to the node ([[design/graph#merging]]) and every reference, leaving out links written inside the node itself: a
+requirement's own `refines:` line points away from it, not at it.
+
+## Completion {#completion}
+explains: [[REQ-EDT-007]]
+
+When `[[` comes before the cursor with no `]]` between them, the text typed since `[[` is a prefix.
+[[src/cairn/navigation.py::completions]] offers every node ID that starts with it, ignoring case, sorted, each with its
+title, and says where the typed part starts. The server turns each into a completion item that replaces the typed part
+with the full ID, so accepting `REQ-ACC-001` after typing `req-acc` leaves `[[REQ-ACC-001`. The server registers `[` as
+a trigger character, so the list appears as soon as the second bracket is typed.
+
+## Diagnostics {#diagnostics}
+explains: [[REQ-EDT-001]]
+
+After each rebuild the server groups the graph's findings by file and publishes them: errors and warnings, with
+cairn as their source. A file that had diagnostics and now has none gets an empty list, which clears it in the editor.
+A problem with one link (broken, an unknown relation, a relation that cannot hold) covers only that link: readers
+record each link's columns, and the graph passes them on to the finding. Any other problem, such as an unknown
+field or an ID used twice, covers its whole line.
+
+## Positions {#positions}
+
+LSP counts columns in UTF-16 code units; cairn counts Python characters. They differ only after a character outside
+the Basic Multilingual Plane, such as most emoji, where columns are off by one. Cairn's own files have none.
+
+## The VS Code client {#client}
+explains: [[REQ-EDT-002]]
+
+The extension in `editors/vscode` is one short TypeScript file. When a workspace with a `cairn.toml` opens, it starts
+the command in the `cairn.server.command` setting (by default `uv run cairn lsp`) in the workspace folder, and tells the
+language client library to send Markdown and Python files to it. It has no link logic of its own, so any other editor
+with an LSP client can start `cairn lsp` the same way. How to build and install it is in its README.
+
+## How the server is tested {#testing}
+
+The navigation functions are tested directly on small graphs (`tests/test_navigation.py`). The server is tested end to
+end (`tests/test_lsp.py`): `tests/lsp_client.py` starts a real `cairn lsp` and exchanges JSON-RPC messages with it, the
+way an editor does, announcing what VS Code supports. Because the server runs in its own process, the coverage report
+shows `cairn.lsp` as mostly unrun, although these tests run it.
+
+## Where to start reading the code {#code}
+
+- [[src/cairn/navigation.py]]: what the editor can ask, top to bottom.
+- [[src/cairn/lsp.py::create_server]]: one handler per LSP request, each a few lines that call navigation.
+- `editors/vscode/src/extension.ts`: the whole client.

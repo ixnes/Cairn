@@ -195,4 +195,6 @@ tried part of the design.
     in for "why it is shaped this way", and every decision here is formal in tone. The owner wants it to stay an
     informal record. Should it? If it stays informal, what takes its place in the approach, if anything?
     **Left open by the owner.** Until it is settled, no more docs point to the decisions page as part of the
-    approach, and no new rules depend on it.
+    approach, and no new rules depend on it. **Then answered, on the `editor-basics` branch:** design docs in
+    `docs/design/` are where how and why each part works lives, and the decisions page is history (intent change 4
+    on [[changes/editor-basics]]).

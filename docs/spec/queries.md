@@ -92,6 +92,12 @@ declaration if it has one.
 `cairn guide` lists every principle with its text. `brief` includes the principles that the requirements it returns
 refine, directly or through the requirements they refine.
 
+### diff {#REQ-QRY-020}
+
+`cairn diff <revision>` lists what changed in intent between a git revision and the working tree: requirements, pages
+and doc sections added, removed or changed, with the lines of text that changed; tests whose docstrings changed; and
+tracked links added or removed. Other code is not compared.
+
 ## Around the queries
 
 ### Query log {#REQ-QRY-014}

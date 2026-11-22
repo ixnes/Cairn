@@ -21,7 +21,8 @@ See [[decisions#approach]].
 |---|---|
 | What it is for, and what it must never be | Principles ([[#principles]]) |
 | What it is supposed to do | Requirements ([[spec/index]]) |
-| Why it is shaped this way, and what was tried and dropped | Decisions, with their reversals ([[decisions]]) |
+| How it works, and why it is shaped this way | Design docs, one per part ([[architecture#parts]]) |
+| What was tried and dropped | The history in [[decisions]], with its reversals |
 | The cases you thought through | The claims of the tests ([[#tests]]) |
 | Where to look when something breaks | The link graph |
 | Knowing that it still matches what you meant | Suspect links and the review of their clearances |

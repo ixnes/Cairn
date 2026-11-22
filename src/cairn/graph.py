@@ -5,7 +5,7 @@ targets that do not exist, IDs used twice, and relations that cannot hold.
 
 Implements [[REQ-LNK-002]], [[REQ-LNK-004]], [[REQ-LNK-005]], [[REQ-LNK-006]], [[REQ-LNK-007]], [[REQ-LNK-008]],
 [[REQ-LNK-010]], and the duplicate rule of [[REQ-SRC-004]].
-Design: [[decisions#links]]
+Design: [[design/graph]]
 """
 
 from __future__ import annotations
@@ -74,6 +74,18 @@ class Graph:
     links: list[Link] = field(default_factory=list)
     references: list[Reference] = field(default_factory=list)
     findings: list[Finding] = field(default_factory=list)
+    resolver: _Resolver | None = None
+
+    def resolve(self, target: str, written_in: str) -> str | None:
+        """Return the ID of the node a link target names, or None if there is none.
+
+        Args:
+            target: The link target, as written between the brackets.
+            written_in: The path of the file the link is written in, which a same-page `#anchor` needs.
+        """
+        if self.resolver is None:
+            return None
+        return self.resolver.resolve_target(target, written_in)
 
     def links_of(self, node_id: str) -> list[Link]:
         """Return the tracked links that have the node at either end."""
@@ -108,6 +120,7 @@ def build_graph(config: Config, parsed_files: list[ParsedFile]) -> Graph:
             _add_node(graph, node)
 
     resolver = _Resolver(config, graph.nodes, parsed_files)
+    graph.resolver = resolver
     links_by_key: dict[tuple[str, str, Relation], Link] = {}
     for parsed in parsed_files:
         for written in parsed.links:
@@ -166,9 +179,12 @@ class _Resolver:
 
     def resolve(self, written: WrittenLink) -> str | None:
         """Return the ID of the node the link points at, or None if there is no such node."""
-        target = written.target
+        return self.resolve_target(written.target, written.location.path)
+
+    def resolve_target(self, target: str, written_in: str) -> str | None:
+        """Return the ID of the node a target names, for a link written in the file at `written_in`."""
         if target.startswith("#"):
-            page_id = self.page_by_path.get(written.location.path)
+            page_id = self.page_by_path.get(written_in)
             if page_id is None:
                 return None
             return self._resolve_in_page(page_id, target[1:])
@@ -208,7 +224,7 @@ def _broken_link_finding(resolver: _Resolver, written: WrittenLink) -> Finding:
         suggestions = difflib.get_close_matches(written.target, resolver.candidates_for(written.target), n=3)
         if suggestions:
             message += "; did you mean " + ", ".join(repr(suggestion) for suggestion in suggestions) + "?"
-    return Finding(Severity.ERROR, message, written.location)
+    return Finding(Severity.ERROR, message, written.location, written.columns)
 
 
 def _decide_relation(written: WrittenLink, origin: Node | None, target: Node) -> tuple[Relation | None, Finding | None]:
@@ -227,12 +243,12 @@ def _explicit_relation(
     except ValueError:
         allowed = ", ".join(relation.value for relation in Relation)
         message = f"unknown relation {written.explicit_relation!r}; use one of: {allowed}"
-        return None, Finding(Severity.ERROR, message, written.location)
+        return None, Finding(Severity.ERROR, message, written.location, written.columns)
 
     if origin is None or not _can_hold(relation, origin, target):
         origin_kind = _describe_kind(origin)
         message = f"{relation.value!r} cannot link {origin_kind} to {_describe_kind(target)} {target.id!r}"
-        return None, Finding(Severity.ERROR, message, written.location)
+        return None, Finding(Severity.ERROR, message, written.location, written.columns)
     return relation, None
 
 
@@ -265,7 +281,7 @@ def _field_relation(
     if _can_hold(relation, origin, target):
         return relation, None
     message = f"{label} link cannot link {_describe_kind(origin)} to {_describe_kind(target)} {target.id!r}"
-    return None, Finding(Severity.ERROR, message, written.location)
+    return None, Finding(Severity.ERROR, message, written.location, written.columns)
 
 
 def _can_hold(relation: Relation, origin: Node, target: Node) -> bool:

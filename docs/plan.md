@@ -7,27 +7,44 @@ reasons for the order are in [[decisions#slices]].
 |---|---|---|---|
 | 0. Spec and skeleton | Decisions, spec, architecture, this plan, `cairn.toml`, `AGENTS.md`, uv project | The intent the build starts from | (none built) |
 | 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`, `002`, `004`, `REQ-FMT-001`–`008`, `REQ-LNK-001`–`011`, `REQ-ANC-001`, `002`, `004` |
+| 1b. Editor basics | Language server with go to definition, hover, references, diagnostics and link completion; a thin VS Code client; `cairn diff` | Follow links in the editor, and see what intent changed between revisions | `REQ-EDT-001` (links, hover, broken-link diagnostics, go to target, references), `REQ-EDT-002`, `007`, `REQ-QRY-020` |
 | 2. Suspects | Fingerprints, lock file, snapshots, rules, link-set events; the command registry with CLI commands `status`, `explain`, `clear`, `impact` | Drift detection | `REQ-FP`, `REQ-LCK`, `REQ-RUL`, `REQ-LST`, `REQ-CLR-001`–`003`, `REQ-QRY-001`, `011`, `012`, `017`, `REQ-SRC-003`, `005`, `006`, `REQ-LNK-012`, `013`, `REQ-FMT-010`, `011` and the new field keys in `002` and `008` |
 | 3. Queries | `brief`, `links`, `find`; MCP server (which also exposes the suspect commands); detail levels; query log | Agents follow links instead of grepping; usage is logged | `REQ-QRY-002`–`010`, `013`, `014`, `019` |
-| 4. Editor | Language server, VS Code client, MkDocs plugin | Clickable links and a rendered site | `REQ-EDT-001`, `002`, `004`, `006`, `REQ-FMT-009` |
+| 4. Editor | The rest of the language server, MkDocs plugin | Suspects in the editor and a rendered site | `REQ-EDT-001` (suspect diagnostics, linked requirements and tests above each anchor, clearing), `004`, `006`, `REQ-FMT-009` |
 | 5. Agent delivery and review | Hooks, review panel | The full loop | `REQ-QRY-015`, `REQ-EDT-003`, `REQ-CLR-004`–`006` |
 | 6+. Breadth | More language adapters, regions, the hard cases | Portability | `REQ-ANC-003`, `REQ-EDT-005` |
 | Later. Evals | Linking pass on a corpus, tasks from real history, three-arm harness | Evidence on whether links and the query layer save agents tokens | `REQ-EVL` |
 
+## Slice 1b: editor basics {#slice-1b}
+
+Moved ahead of slice 2 by the owner: after the approach work, keeping track of changes had become hard without tools.
+Following links and seeing what changed is most of what the tooling is for, and the core already has what these
+features need.
+
+**In:** a language server (`cairn lsp`, pygls) that goes to a link's target, shows the target on hover, lists what
+links to a node, reports `cairn check`'s findings as diagnostics, and completes links as they are typed; a VS Code
+client that starts it and holds no link logic; `cairn diff <revision>`, which lists what changed in intent since a
+revision.
+
+**Out:** suspects in the editor, the summaries above each anchor and the clearing action (they need slice 2); claims in
+hover (they come with the test rework); the review panel; other editors' clients, though any LSP client can start
+`cairn lsp`.
+
 ## Before slice 2: walk through snapshots {#before-slice-2}
 
-Before any suspects code is written, go through the snapshot design ([[REQ-LCK-003]], [[REQ-CLR-005]],
-[[decisions#clearance]]) with the owner, who has asked for it: what a snapshot is, when it is written, how the
-reviewer's diff is built from it, and why it replaces recording commits. The design may change as a result.
+Before any suspects code is written, write `docs/design/tracking.md`, then go through it with the owner, who has asked
+for it, starting from the snapshot design ([[REQ-LCK-003]], [[REQ-CLR-005]], [[decisions#clearance]]): what a snapshot
+is, when it is written, how the reviewer's diff is built from it, and why it replaces recording commits. The design may
+change as a result.
 
 ## Before slice 2: tests as claims {#tests-as-claims}
 
-Rework slice 1's tests to [[testing]]: every test's docstring starts with its claim in a paragraph of its own, each test
-makes one claim, a test that checks several behaviors is split, and a test that links no requirement either gets one
-or is marked internal ([[REQ-LNK-015]]). The tests for exit codes, non-UTF-8 files and a missing git
-link no requirement today and are marked internal: those details become requirements only if something comes to rely
-on them. Rewording a claim to say what an existing test already enforces is not an intent change; a claim that turns
-out to enforce something nobody decided is flagged.
+After slice 1b, so the reworked tests are reviewed with the editor, rework slice 1's tests to [[testing]]: every test's
+docstring starts with its claim in a paragraph of its own, each test makes one claim, a test that checks several
+behaviors is split, and a test that links no requirement either gets one or is marked internal ([[REQ-LNK-015]]). The
+tests for exit codes, non-UTF-8 files and a missing git link no requirement today and are marked internal: those details
+become requirements only if something comes to rely on them. Rewording a claim to say what an existing test already
+enforces is not an intent change; a claim that turns out to enforce something nobody decided is flagged.
 
 This work also builds [[REQ-LNK-014]] and [[REQ-LNK-015]], so `cairn check` holds every reworked test to them, and the
 `cairn show` part of [[REQ-QRY-016]] and its Python refinement [[REQ-QRY-018]]: `cairn show` lists each linked test's
@@ -52,6 +69,29 @@ the docs site and editor (slice 4).
 
 **Out:** fingerprints and everything about suspects, regions, other languages, the index cache (files are read on
 every run), MCP, the language server, the MkDocs plugin, hooks.
+
+## Docs restructure, deferred {#docs-restructure}
+
+Agreed with the owner during slice 1b and put off. When it is done, in its own branch, before the test rework:
+
+- **Remove `docs/decisions.md`.** It has grown large and repeats the change pages, design docs and requirements. Its
+  entries move where they belong: the problem, the approach and principles to [[approach]]; per-part decisions to the
+  design pages; fingerprints, link-set events, rules and clearance to a new `design/tracking.md`; the query layer and
+  evals to a new `design/queries.md` and this plan; the name, Python and tree-sitter to [[architecture]]; CI, slicing
+  and what is deferred to this plan. Every link to it is re-pointed.
+- **Reshape the design pages**: the story; how the code meets its requirements (one section per group, with
+  `explains:`); why it is built this way, with rejected alternatives; traps; testing, where the strategy adds something.
+  Requirements stay the primary intent; a fact may be in a requirement and a design page when one links the other.
+- **Add the other doc layers**: `docs/traces/` (what happens, hop by hop, when `cairn check`, `cairn show`, `cairn diff`
+  and a hover run), `docs/guide/` (writing requirements and links, `cairn.toml`, the commands, the editor;
+  [[requirements]] moves there) and `docs/how-to/` (add a requirement, review a branch, add a language adapter). The
+  generated reference waits for the docs site (slice 4).
+- **Check docstrings**: every public module, class and function has one (ruff's pydocstyle rules, Google convention).
+  Checking `Design:` lines and test claims comes with the test rework.
+- **Split the largest requirements** by [[requirements]], starting with [[REQ-EDT-001]], then [[REQ-QRY-020]],
+  [[REQ-SRC-001]] and [[REQ-LNK-007]]. Each split is an intent change for the owner to accept.
+
+Not adopted: `Used by:` and `Uses:` lines in module docstrings (find references in the editor covers them).
 
 ## Evals, deferred {#evals}
 

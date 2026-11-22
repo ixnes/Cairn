@@ -1,10 +1,14 @@
 """The `cairn` command line.
 
 Commands:
-    cairn check        Check every link in the repository and report problems.
-    cairn show <id>    Describe one node and its links.
+    cairn check             Check every link in the repository and report problems.
+    cairn show <id>         Describe one node and its links.
+    cairn diff <revision>   List what changed in intent since a git revision.
+    cairn lsp               Run the language server over stdin and stdout.
 
-Implements [[REQ-LNK-004]] (the `check` command) and the `cairn show` command of [[plan#slice-1]].
+Implements [[REQ-LNK-004]] (the `check` command), [[REQ-QRY-020]] (the `diff` command), the `cairn show` command of
+[[plan#slice-1]] and the `cairn lsp` command of [[plan#slice-1b]].
+Design: [[design/graph#commands]]
 """
 
 from __future__ import annotations
@@ -15,7 +19,9 @@ import sys
 from pathlib import Path
 
 from cairn.config import ConfigError, find_root, load_config
+from cairn.diff import compare, format_diff, graph_at_revision
 from cairn.graph import Graph, build_graph
+from cairn.lsp import serve
 from cairn.model import Severity
 from cairn.repository import RepositoryError, list_files, read_files
 from cairn.show import describe
@@ -34,14 +40,25 @@ def main(arguments: list[str] | None = None) -> int:
     parser = _build_parser()
     options = parser.parse_args(arguments)
 
+    if options.command == "lsp":
+        # The editor starts the server from the workspace; it reads the config itself once the editor says which.
+        serve()
+        return EXIT_OK
+
+    start = Path(options.root) if options.root else Path.cwd()
     try:
-        graph = _load_graph(Path(options.root) if options.root else Path.cwd())
+        graph = _load_graph(start)
+        if options.command == "diff":
+            before = graph_at_revision(find_root(start.resolve()), options.revision)
     except (ConfigError, RepositoryError) as error:
         print(f"cairn: {error}", file=sys.stderr)
         return EXIT_CANNOT_RUN
 
     if options.command == "check":
         return _check(graph)
+    if options.command == "diff":
+        print(format_diff(compare(before, graph), options.revision))
+        return EXIT_OK
     return _show(graph, options.id)
 
 
@@ -52,6 +69,9 @@ def _build_parser() -> argparse.ArgumentParser:
     commands.add_parser("check", help="check every link and report problems")
     show = commands.add_parser("show", help="describe one node and its links")
     show.add_argument("id", help="the node's ID, as a link would write it")
+    diff = commands.add_parser("diff", help="list what changed in intent since a git revision")
+    diff.add_argument("revision", help="a branch, tag or commit, such as main or HEAD~3")
+    commands.add_parser("lsp", help="run the language server over stdin and stdout")
     return parser
 
 

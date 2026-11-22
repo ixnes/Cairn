@@ -15,7 +15,7 @@ Text inside Markdown code spans and code blocks is not scanned for links, so doc
 
 A link target is one of:
 
-- an **requirement**: an ID that matches a source's ID pattern;
+- a **requirement**: an ID that matches a source's ID pattern;
 - a **code node**: `path::qualname` for a symbol, or `path` alone for a module, where `path` is relative to the
   repository root and ends in an extension a language adapter reads (`.py`);
 - a **doc page or section**: `page` or `page#anchor`, where `page` is the file's path under the docs root without
