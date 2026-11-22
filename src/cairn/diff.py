@@ -3,9 +3,8 @@
 The graph at the revision is built the same way as the current one, from a temporary git worktree checked out at that
 revision, so there is one way of reading files. The two graphs are then compared: requirements, pages, doc sections
 and tests by their content, and tracked links by their ends and relation. Other code is not compared, because
-[[REQ-QRY-020]] reports intent, and a code change shows up as a link added or removed, or later as a suspect.
+`cairn diff` reports intent, and a code change shows up as a link added or removed, or later as a suspect.
 
-Implements [[REQ-QRY-020]] and [[REQ-QRY-021]].
 Design: [[design/diff]]
 """
 
@@ -88,7 +87,11 @@ def graph_at_revision(root: Path, revision: str) -> Graph:
 
 
 def compare(before: Graph, after: Graph) -> IntentDiff:
-    """Return what changed in intent from `before` to `after`."""
+    """Return what changed in intent from `before` to `after`.
+
+    That is the nodes added, removed or changed ([[REQ-QRY-020]]) and the tracked links added or removed
+    ([[REQ-QRY-021]]).
+    """
     diff = IntentDiff()
     for node_id in sorted(set(before.nodes) | set(after.nodes)):
         old = before.nodes.get(node_id)
@@ -131,6 +134,10 @@ def format_diff(diff: IntentDiff, revision: str) -> str:
 
 
 def _compare_node(old: Node | None, new: Node | None) -> NodeChange | None:
+    """Return how one node changed, with the lines that differ, or None if it did not or is not compared.
+
+    Implements [[REQ-QRY-020]].
+    """
     either = new or old
     assert either is not None
     group = _group_of(either)
@@ -149,6 +156,10 @@ def _compare_node(old: Node | None, new: Node | None) -> NodeChange | None:
 
 
 def _group_of(node: Node) -> str | None:
+    """Return the group a node is reported in, or None for code that is not a test, which is not compared.
+
+    Implements [[REQ-QRY-020]].
+    """
     if node.kind is NodeKind.REQUIREMENT:
         return "requirement"
     if node.kind is NodeKind.PAGE:
@@ -179,6 +190,7 @@ def _changed_lines(old_lines: list[str], new_lines: list[str]) -> tuple[str, ...
 
 
 def _link_key(link: Link) -> tuple[str, str, str]:
+    """Return what a link is compared by: its two ends and its relation, not where it is written ([[REQ-QRY-021]])."""
     first, second = sorted((link.origin, link.target))
     return (first, second, link.relation.value)
 

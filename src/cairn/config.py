@@ -2,8 +2,6 @@
 
 The config names the docs root and declares the sources that requirements come from.
 
-Implements [[REQ-SRC-001]], [[REQ-SRC-002]], [[REQ-SRC-007]], [[REQ-SRC-008]], [[REQ-SRC-010]], and the overlap rule of
-[[REQ-SRC-004]].
 Design: [[design/reading#config]]
 """
 
@@ -25,7 +23,7 @@ class ConfigError(Exception):
 
 
 class SourceMode(StrEnum):
-    """Whether requirements in a source may be edited in the repository."""
+    """Whether requirements in a source may be edited in the repository: the modes of [[REQ-SRC-002]]."""
 
     READ_ONLY = "read-only"
     EDITABLE = "editable"
@@ -48,11 +46,14 @@ class Source:
     id_pattern: re.Pattern[str]
 
     def contains(self, file_path: str) -> bool:
-        """Return whether a repository-relative file path is inside this source."""
+        """Return whether a repository-relative file path is inside this source.
+
+        Every file under a source's path belongs to it ([[REQ-SRC-008]]).
+        """
         return _is_within(file_path, self.path)
 
     def matches(self, requirement_id: str) -> bool:
-        """Return whether a requirement ID matches this source's ID pattern."""
+        """Return whether a requirement ID matches this source's ID pattern in full ([[REQ-SRC-010]])."""
         return self.id_pattern.fullmatch(requirement_id) is not None
 
 
@@ -73,7 +74,7 @@ class Config:
     rules: tuple[Rule, ...] = DEFAULT_RULES
 
     def source_for(self, file_path: str) -> Source | None:
-        """Return the source a repository-relative file path belongs to, if any."""
+        """Return the source a repository-relative file path belongs to, if any ([[REQ-SRC-004]])."""
         for source in self.sources:
             if source.contains(file_path):
                 return source
@@ -97,6 +98,8 @@ class Config:
 def find_root(start: Path) -> Path:
     """Return the nearest folder at or above `start` that contains `cairn.toml`.
 
+    Implements [[REQ-SRC-001]]: cairn uses the nearest config, and stops when there is none.
+
     Raises:
         ConfigError: No folder above `start` has a `cairn.toml`.
     """
@@ -108,6 +111,9 @@ def find_root(start: Path) -> Path:
 
 def load_config(root: Path) -> Config:
     """Read and check `cairn.toml` in the repository root.
+
+    Implements [[REQ-SRC-001]]: a config that is missing, is not valid TOML or cannot be used stops cairn with a
+    message saying what is wrong.
 
     Raises:
         ConfigError: The file is missing, is not valid TOML, or declares something cairn cannot use: an unknown mode,
@@ -133,6 +139,11 @@ def load_config(root: Path) -> Config:
 
 
 def _read_source(entry: dict[str, str], root: Path) -> Source:
+    """Return one `[[source]]`, refusing a field that is missing or cannot be used.
+
+    Checks each field as its requirement says: `id` ([[REQ-SRC-007]]), `path` ([[REQ-SRC-008]]), `mode`
+    ([[REQ-SRC-002]]) and `id_pattern` ([[REQ-SRC-010]]).
+    """
     for key in ("id", "path", "mode", "id_pattern"):
         if key not in entry:
             raise ConfigError(f"a [[source]] in {CONFIG_FILE_NAME} has no {key!r}")
@@ -160,6 +171,7 @@ def _read_source(entry: dict[str, str], root: Path) -> Source:
 
 
 def _check_source_ids_unique(sources: tuple[Source, ...]) -> None:
+    """Refuse two sources with the same `id` ([[REQ-SRC-007]])."""
     seen: set[str] = set()
     for source in sources:
         if source.id in seen:
@@ -168,6 +180,7 @@ def _check_source_ids_unique(sources: tuple[Source, ...]) -> None:
 
 
 def _check_sources_do_not_overlap(sources: tuple[Source, ...]) -> None:
+    """Refuse source paths that overlap, so each file belongs to one source at most ([[REQ-SRC-004]])."""
     for index, first in enumerate(sources):
         for second in sources[index + 1 :]:
             if _is_within(first.path, second.path) or _is_within(second.path, first.path):

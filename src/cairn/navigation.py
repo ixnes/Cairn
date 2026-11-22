@@ -6,8 +6,6 @@ being typed.
 Every function here takes plain values (paths, lines, columns, text) and the graph, so the language server stays a thin
 layer over them. Lines and columns count from 0 here, as editors count them; the graph's locations count lines from 1.
 
-Implements [[REQ-EDT-008]], [[REQ-EDT-009]], [[REQ-EDT-010]], the diagnostics of [[REQ-EDT-011]], and
-[[REQ-EDT-007]].
 Design: [[design/editor#navigation]]
 """
 
@@ -63,6 +61,8 @@ class LinkTarget:
 def link_target_at(graph: Graph, path: str, line_text: str, column: int) -> LinkTarget | None:
     """Return the link at a column and the node it points at, or None if there is no link there or it is broken.
 
+    Go to definition opens where that node is defined ([[REQ-EDT-008]]).
+
     Args:
         graph: The link graph.
         path: The repository-relative path of the file being edited.
@@ -89,6 +89,8 @@ def target_at(graph: Graph, path: str, line_text: str, column: int) -> Node | No
 def node_at(graph: Graph, path: str, line: int) -> Node | None:
     """Return the innermost node whose lines include a line of a file, or None.
 
+    Find references on a node, not a link, starts from it ([[REQ-EDT-010]]).
+
     Args:
         graph: The link graph.
         path: The repository-relative path.
@@ -107,7 +109,10 @@ def node_at(graph: Graph, path: str, line: int) -> Node | None:
 
 
 def hover_text(graph: Graph, node: Node) -> str:
-    """Return Markdown describing a node for an editor's hover: its ID, kind, title, text and links."""
+    """Return Markdown describing a node for an editor's hover: its ID, kind, title, text and links.
+
+    Implements [[REQ-EDT-009]].
+    """
     lines = [f"**{node.id}** · {kind_label(node)}"]
     if node.title and node.title != node.id:
         lines.append("")
@@ -124,7 +129,10 @@ def hover_text(graph: Graph, node: Node) -> str:
 
 
 def references_to(graph: Graph, node_id: str) -> list[Location]:
-    """Return every place a link to the node is written, tracked or not, outside the node itself."""
+    """Return every place a link to the node is written, tracked or not, outside the node itself.
+
+    Implements [[REQ-EDT-010]].
+    """
     node = graph.nodes[node_id]
     locations: list[Location] = []
     for link in graph.links_of(node_id):
@@ -141,6 +149,8 @@ def completions(graph: Graph, line_text: str, column: int) -> list[Completion]:
 
     A link is open when `[[` comes before the column with no `]]` between them. Every node whose ID starts with what has
     been typed since `[[` is offered, ignoring case.
+
+    Implements [[REQ-EDT-007]].
     """
     before_cursor = line_text[:column]
     opening = before_cursor.rfind(LINK_OPENING)
@@ -158,7 +168,10 @@ def completions(graph: Graph, line_text: str, column: int) -> list[Completion]:
 
 
 def findings_by_path(graph: Graph) -> dict[str, list[Finding]]:
-    """Return the graph's findings grouped by the file they are in. Findings that are not in a file are left out."""
+    """Return the graph's findings grouped by the file they are in. Findings that are not in a file are left out.
+
+    The language server shows each file's findings as its diagnostics ([[REQ-EDT-011]]).
+    """
     grouped: dict[str, list[Finding]] = {}
     for finding in graph.findings:
         if finding.location is None:

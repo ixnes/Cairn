@@ -1,6 +1,5 @@
 """The text of `cairn status`, `explain`, `impact` and `review`.
 
-Implements the text of [[REQ-QRY-011]], [[REQ-QRY-012]], [[REQ-RUL-005]], [[REQ-CLR-005]] and [[REQ-CLR-006]].
 Design: [[design/tracking#clearance]]
 """
 
@@ -19,7 +18,10 @@ STATE_ORDER = (ItemState.NEEDS_CLEARANCE, ItemState.STALE, ItemState.READY, Item
 
 
 def format_status(graph: Graph, items: list[ReviewItem]) -> str:
-    """Return the text of `cairn status`: a summary line, then the items in each state, grouped by cause."""
+    """Return the text of `cairn status`: a summary line, then the items in each state, grouped by cause.
+
+    Implements the text of [[REQ-QRY-012]].
+    """
     if not items:
         return "Every tracked link is reviewed and nothing has changed since."
 
@@ -64,7 +66,10 @@ def format_explain(item: ReviewItem) -> str:
 
 
 def format_impact(graph: Graph, rules: tuple[Rule, ...], node_id: str) -> str:
-    """Return the text of `cairn impact`: what would become suspect or warned if a node changed."""
+    """Return the text of `cairn impact`: what would become suspect or warned if a node changed.
+
+    Implements the text of [[REQ-QRY-011]].
+    """
     affected = impact(graph, rules, node_id)
     if not affected:
         return f"A change to {node_id} would make no link suspect or warned."

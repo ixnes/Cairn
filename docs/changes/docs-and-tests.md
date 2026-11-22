@@ -91,6 +91,25 @@ links a requirement or is marked `Internal:`. `cairn check` enforces that ([[REQ
      the error sentence of the old statement are spread over the four; nothing they say changed. In
      `tests/test_graph.py` the `explains:`/`Design:` test and the cannot-hold test were each split by line, and every
      inference test now links its refinement; the reference test stays on [[REQ-LNK-007]].
+7. **Where `implements` links go, changed by the owner after the branch's first commit.** [[guide/links#code]] used
+   to say the module docstring lists the requirements the module implements, and a function links one only when it is
+   narrower; 93 of 114 `implements` links ended up on modules. It now says to anchor as specifically as possible,
+   that several anchors may implement one requirement, and that a module-level link is for what the whole module
+   implements. `AGENTS.md` says the same. The wording is the agent's, for the owner to check. The existing links
+   are not moved yet.
+   **Then moved, at the owner's request.** Every module-level `implements` link but one now sits on the class or
+   function that decides the behavior; where several functions each carry part of a requirement, each links it.
+   There are 139 `implements` links where there were 114, and one on a module where there were 93. Every requirement
+   that had an `implements` link still has one, and none gained its first. Only docstrings and one comment changed.
+   Where each link went was the agent's judgement, link by link, and is for the owner to check in the first review.
+   - **The one left on a module: [[REQ-RUL-003]] on [[src/cairn/rules.py]].** The default rules are the constant
+     `DEFAULT_RULES`, and a constant is not an anchor: a link in a comment above it attaches to the module
+     ([[REQ-ANC-002]]). Regions ([[REQ-ANC-003]], slice 6) would give it an anchor.
+   - **Links that a dispatcher carries.** [[src/cairn/cli.py::_tracking]] links the five requirements whose commands
+     it runs, and [[src/cairn/config.py::_read_source]] the four source fields it checks. Each is one function doing
+     several requirements' work; splitting them is a code change, not done here.
+   - **Private functions gained docstrings** to carry their links, and the handlers nested in
+     [[src/cairn/lsp.py::create_server]] gained one line each.
 
 ## Decisions
 

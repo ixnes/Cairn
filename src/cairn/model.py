@@ -3,7 +3,6 @@
 Every reader produces these types, and the link graph is built from them. They are plain frozen dataclasses so that a
 reader can tell what a value holds without running the code.
 
-Implements [[REQ-LNK-002]] and [[REQ-LNK-005]] (the kinds of node and the tracked relations).
 Design: [[architecture#concepts]]
 """
 
@@ -14,7 +13,7 @@ from enum import StrEnum
 
 
 class NodeKind(StrEnum):
-    """What kind of thing a node is."""
+    """What kind of thing a node is: the kinds a link target can be ([[REQ-LNK-002]])."""
 
     REQUIREMENT = "requirement"
     """A requirement: a heading with an ID in a source file."""
@@ -33,7 +32,7 @@ class NodeKind(StrEnum):
 
 
 class Relation(StrEnum):
-    """The relation of a tracked link. A link without one is a reference."""
+    """The relation of a tracked link ([[REQ-LNK-005]]). A link without one is a reference."""
 
     IMPLEMENTS = "implements"
     TESTS = "tests"

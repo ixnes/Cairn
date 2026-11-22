@@ -49,7 +49,9 @@ How to use cairn is in `docs/guide/`, and recipes for common tasks in `docs/how-
 - Links are `[[target]]`: a requirement ID (`[[REQ-LNK-001]]`), a code node (`[[src/cairn/graph.py::Graph]]`) or a doc
   page or section (`[[approach#tests]]`). See [[guide/links]].
 
-- Code links to the requirements it implements in its docstrings. A test's docstring starts with its claim, in a
+- Code links to the requirements it implements in its docstrings, anchored as specifically as possible: on the
+  function, method or class that decides the behavior, not on the module. Linking one requirement from several
+  anchors is fine; a module-level link is for a requirement the whole module implements ([[guide/links#code]]). A test's docstring starts with its claim, in a
   paragraph of its own, then links the requirements it tests ([[testing#claims]]).
 - Each module's docstring ends with a `Design:` line linking the design page or section that explains it.
 - Public modules, classes and functions have Google-style docstrings that say what they do, their arguments, what they

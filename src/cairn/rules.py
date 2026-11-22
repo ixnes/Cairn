@@ -1,9 +1,10 @@
 """The rules table: what happens when an end of a tracked link changes, and which end of a link is upstream.
 
-A rule names a relation, the end it watches and a level. Cairn ships the defaults of [[REQ-RUL-003]]; a `[[rule]]`
-table in `cairn.toml` replaces the default for the same relation and end.
+A rule names a relation, the end it watches and a level. Cairn ships the defaults of [[REQ-RUL-003]] in
+`DEFAULT_RULES`; a `[[rule]]` table in `cairn.toml` replaces the default for the same relation and end.
 
-Implements [[REQ-RUL-001]], [[REQ-RUL-002]] and [[REQ-RUL-003]].
+The link to [[REQ-RUL-003]] stays on the module because the defaults are a constant, and a constant is not an anchor.
+
 Design: [[design/tracking#rules]]
 """
 
@@ -33,7 +34,7 @@ class Level(StrEnum):
 
 @dataclass(frozen=True)
 class Rule:
-    """One row of the rules table.
+    """One row of the rules table ([[REQ-RUL-001]]).
 
     Attributes:
         relation: The relation the rule is for.
@@ -57,7 +58,7 @@ DEFAULT_RULES = (
 )
 
 # Which end of an `explains` link is upstream depends on what the doc explains: a doc is the intent behind code, but a
-# requirement is the intent a doc explains ([[REQ-RUL-002]]).
+# requirement is the intent a doc explains (see `upstream_is_origin`).
 CODE_KINDS = (NodeKind.MODULE, NodeKind.SYMBOL)
 
 
@@ -83,6 +84,8 @@ def with_overrides(entries: list[dict[str, Any]]) -> tuple[Rule, ...]:
     An entry replaces the default rows for the same relation that watch any of the same ends; for `watches = "both"`,
     that is every row for the relation.
 
+    Implements the overrides of [[REQ-RUL-001]].
+
     Raises:
         RuleError: An entry is missing a key, or names an unknown relation, end or level.
     """
@@ -96,6 +99,8 @@ def with_overrides(entries: list[dict[str, Any]]) -> tuple[Rule, ...]:
 
 def upstream_is_origin(relation: Relation, origin_kind: NodeKind, target_kind: NodeKind, origin_is_doc: bool) -> bool:
     """Return whether a link's origin (the end it was first written in) is its upstream end.
+
+    Implements the table of [[REQ-RUL-002]].
 
     Args:
         relation: The link's relation.

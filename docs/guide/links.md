@@ -37,9 +37,13 @@ the wrong answer; it should be rare.
 
 ## Where to put links in code {#code}
 
-- **The module docstring** says which requirements the module implements and ends with a `Design:` line naming its
-  design page or section.
-- **A function or class docstring** links the requirements it implements when it is narrower than its module's.
+- **Anchor an `implements` link as specifically as you can**: on the function, method or class that decides the
+  behavior, not on the module that holds it. A module's fingerprint changes on any edit to its file, so a link on a
+  module says little about whether the code behind a requirement changed.
+- **Several anchors may implement one requirement.** When two or three functions each carry part of it, link it from
+  each; do not fall back to the module to write it once.
+- **The module docstring links a requirement only when the whole module implements it** and no narrower anchor
+  does. It always ends with a `Design:` line naming its design page or section.
 - **Link where a rule is decided**, not everywhere its effects flow: a line is governed by every anchor around it,
   innermost first, so a link on a class covers its methods.
 - A comment block directly above a definition belongs to that definition; a comment at the end of a line of code

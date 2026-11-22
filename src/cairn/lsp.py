@@ -8,8 +8,6 @@ references and completion with [[src/cairn/navigation.py]], and holds no link lo
 Positions are sent as columns of Python characters. LSP counts UTF-16 code units, so a column after a character outside
 the Basic Multilingual Plane (most emoji) is off by one; cairn's own files have none.
 
-Implements [[REQ-EDT-001]] (the server itself), [[REQ-EDT-008]], [[REQ-EDT-009]], [[REQ-EDT-010]], [[REQ-EDT-011]]
-and [[REQ-EDT-007]].
 Design: [[design/editor]]
 """
 
@@ -60,7 +58,10 @@ def serve() -> None:
 
 
 def create_server() -> LanguageServer:
-    """Return a language server with cairn's features registered on it."""
+    """Return a language server with cairn's features registered on it.
+
+    Implements [[REQ-EDT-001]]: any editor with an LSP client gets the features from this server.
+    """
     server = LanguageServer(SERVER_NAME, SERVER_VERSION)
     state = _State()
 
@@ -97,6 +98,7 @@ def create_server() -> LanguageServer:
     def definition(
         ls: LanguageServer, params: types.DefinitionParams
     ) -> list[types.LocationLink] | types.Location | None:
+        """Answer go to definition on a link with the place its target is defined ([[REQ-EDT-008]])."""
         linked = _target_under_cursor(ls, state, params.text_document.uri, params.position)
         if linked is None or state.config is None:
             return None
@@ -116,6 +118,7 @@ def create_server() -> LanguageServer:
 
     @server.feature(types.TEXT_DOCUMENT_HOVER)
     def hover(ls: LanguageServer, params: types.HoverParams) -> types.Hover | None:
+        """Answer a hover over a link with a description of its target ([[REQ-EDT-009]])."""
         linked = _target_under_cursor(ls, state, params.text_document.uri, params.position)
         if linked is None:
             return None
@@ -127,6 +130,7 @@ def create_server() -> LanguageServer:
 
     @server.feature(types.TEXT_DOCUMENT_REFERENCES)
     def references(ls: LanguageServer, params: types.ReferenceParams) -> list[types.Location]:
+        """Answer find references on a link, or on a node, with every place that links to the node ([[REQ-EDT-010]])."""
         if state.config is None:
             return []
         linked = _target_under_cursor(ls, state, params.text_document.uri, params.position)
@@ -142,6 +146,7 @@ def create_server() -> LanguageServer:
 
     @server.feature(types.TEXT_DOCUMENT_COMPLETION, types.CompletionOptions(trigger_characters=["["]))
     def completion(ls: LanguageServer, params: types.CompletionParams) -> list[types.CompletionItem]:
+        """Offer the IDs that complete a link being typed, each with its title ([[REQ-EDT-007]])."""
         line_text = _line_text(ls, params.text_document.uri, params.position.line)
         cursor = params.position
         items = []
@@ -240,7 +245,10 @@ def _answer(state: _State, action: Callable[[Config], str]) -> dict[str, str]:
 
 
 def _rebuild(ls: LanguageServer, state: _State, refresh_paths: bool) -> None:
-    """Rebuild the graph from disk and the editor's open files, then publish diagnostics."""
+    """Rebuild the graph from disk and the editor's open files, then publish diagnostics.
+
+    Open files are read as the editor holds them, so diagnostics follow unsaved edits ([[REQ-EDT-011]]).
+    """
     if state.config is None:
         return
     try:
@@ -260,6 +268,10 @@ def _rebuild(ls: LanguageServer, state: _State, refresh_paths: bool) -> None:
 
 
 def _publish_diagnostics(ls: LanguageServer, state: _State) -> None:
+    """Send each file's findings to the editor as diagnostics, and clear files whose findings are gone.
+
+    Implements [[REQ-EDT-011]].
+    """
     assert state.config is not None
     findings = navigation.findings_by_path(state.graph)
     for path in sorted(set(findings) | state.published):
@@ -284,7 +296,10 @@ def _publish_diagnostics(ls: LanguageServer, state: _State) -> None:
 
 
 def _finding_range(finding: Finding) -> types.Range:
-    """Return the range a finding covers: the link it is about, or its whole line when it is not about one link."""
+    """Return the range a finding covers: the link it is about, or its whole line when it is not about one link.
+
+    Implements the last sentence of [[REQ-EDT-011]].
+    """
     assert finding.location is not None
     line = finding.location.line - 1
     if finding.columns is None:

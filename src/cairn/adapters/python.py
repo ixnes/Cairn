@@ -2,10 +2,8 @@
 
 The file is parsed with tree-sitter. Each file is a module node; each class, function and method is a symbol node,
 named by its file path and qualified name (`src/cairn/graph.py::Graph.resolve`). A link in a docstring or a comment
-attaches to a code anchor by the rules of [[REQ-ANC-002]].
+attaches to one of those code anchors.
 
-Implements [[REQ-ANC-001]], [[REQ-ANC-002]], [[REQ-ANC-004]], [[REQ-LNK-003]], [[REQ-LNK-009]], [[REQ-LNK-015]],
-[[REQ-QRY-018]], and the code fingerprint of [[REQ-FP-003]] and [[REQ-FP-004]].
 Design: [[design/python]]
 """
 
@@ -35,7 +33,8 @@ class _Symbol:
     """A class, function or method, with the lines it covers.
 
     A name defined more than once in the same scope, such as a property and its setter, is one symbol made of several
-    definitions. It covers the lines from the start of its first definition to the end of its last.
+    definitions. It covers the lines from the start of its first definition to the end of its last, which are the lines
+    it governs ([[REQ-ANC-004]]).
 
     Line numbers start at 1. A definition starts at its first decorator.
     """
@@ -56,6 +55,10 @@ class _Symbol:
 
 def read_python(path: str, text: str) -> ParsedFile:
     """Read one Python file.
+
+    The file becomes a module anchor and each class, function and method a symbol anchor ([[REQ-ANC-001]]). A link in
+    a docstring attaches to the module or symbol whose docstring it is ([[REQ-ANC-002]]). A test marked internal
+    without a reason is reported as an error ([[REQ-LNK-015]]).
 
     Args:
         path: The file's path relative to the repository root, with `/` separators.
@@ -109,7 +112,8 @@ def read_python(path: str, text: str) -> ParsedFile:
 def _find_symbols(path: str, root: SyntaxNode) -> list[_Symbol]:
     """Return every class, function and method, outermost first.
 
-    Definitions with the same qualified name, such as a property and its setter, become one symbol.
+    Definitions with the same qualified name, such as a property and its setter, become one symbol. These are the
+    symbol anchors of [[REQ-ANC-001]].
     """
     symbols: dict[str, _Symbol] = {}
     _collect_symbols(path, root, prefix="", symbols=symbols)
@@ -117,6 +121,10 @@ def _find_symbols(path: str, root: SyntaxNode) -> list[_Symbol]:
 
 
 def _collect_symbols(path: str, node: SyntaxNode, prefix: str, symbols: dict[str, _Symbol]) -> None:
+    """Add every definition under a syntax node to `symbols`, each named by the file's path and its qualified name.
+
+    Implements [[REQ-LNK-003]].
+    """
     for child in node.named_children:
         definition = child
         if child.type == "decorated_definition":
@@ -161,6 +169,10 @@ def _collect_symbols(path: str, node: SyntaxNode, prefix: str, symbols: dict[str
 
 
 def _symbol_node(path: str, symbol: _Symbol, test_file: bool, lines: list[str]) -> Node:
+    """Return a symbol's node. A function or method whose name starts with `test`, in a test file, is a test.
+
+    Implements [[REQ-LNK-009]].
+    """
     name = symbol.qualified_name.rsplit(".", 1)[-1]
     is_test = test_file and symbol.is_function and name.startswith("test")
     content = " ".join(_code_content(definition) for definition in symbol.definitions)
@@ -239,7 +251,7 @@ def _code_content(node: SyntaxNode) -> str:
     """Return a node's code normalized for a fingerprint: its tokens without comments, separated by single spaces.
 
     Reformatting changes only the whitespace between tokens, and comments are left out, so neither changes the result
-    ([[REQ-FP-004]]). Docstrings are tokens like any other string, so they are part of it.
+    ([[REQ-FP-004]]). Docstrings are tokens like any other string, so they are part of it ([[REQ-FP-003]]).
     """
     tokens = []
     pending = [node]
@@ -255,6 +267,7 @@ def _code_content(node: SyntaxNode) -> str:
 
 
 def _is_test_file(path: str) -> bool:
+    """Return whether a file is named as a test file: `test_*.py` or `*_test.py` ([[REQ-LNK-009]])."""
     name = PurePosixPath(path).name
     return name.endswith(".py") and (name.startswith("test_") or name.endswith("_test.py"))
 
@@ -363,6 +376,8 @@ def _anchor_for_comment(
     A comment in a block of whole-line comments directly above a definition attaches to that definition. Otherwise a
     comment before the module's first statement attaches to the module, and any other comment attaches to the innermost
     symbol around it, or to the module.
+
+    Implements the comment rules of [[REQ-ANC-002]].
     """
     line = comment.start_point.row + 1
     if _is_whole_line(comment, lines):

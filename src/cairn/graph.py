@@ -3,9 +3,6 @@
 The graph is built from what the readers found in each file. Building it is also where most problems are found:
 targets that do not exist, IDs used twice, and relations that cannot hold.
 
-Implements [[REQ-LNK-002]], [[REQ-LNK-004]], [[REQ-LNK-005]], [[REQ-LNK-006]], [[REQ-LNK-007]] and its refinements
-[[REQ-LNK-016]], [[REQ-LNK-017]], [[REQ-LNK-018]] and [[REQ-LNK-019]], [[REQ-LNK-008]], [[REQ-LNK-010]],
-[[REQ-LNK-014]], and the duplicate rule of [[REQ-SRC-004]].
 Design: [[design/graph]]
 """
 
@@ -55,6 +52,8 @@ class Link:
 @dataclass(frozen=True)
 class Reference:
     """A link without a relation: checked for existence only.
+
+    It has no fingerprint, rule or clearance ([[REQ-LNK-006]]).
 
     Attributes:
         origin: The node it is written in, or None when its file is not a node.
@@ -147,6 +146,7 @@ def _unlinked_tests(graph: Graph) -> list[Finding]:
 
 
 def _add_node(graph: Graph, node: Node) -> None:
+    """Add a node to the graph, or report an error if its ID is already used ([[REQ-SRC-004]])."""
     existing = graph.nodes.get(node.id)
     if existing is None:
         graph.nodes[node.id] = node
@@ -161,6 +161,11 @@ def _add_written_link(
     written: WrittenLink,
     links_by_key: dict[tuple[str, str, Relation], Link],
 ) -> None:
+    """Resolve one written link and add it to the graph as a tracked link, a reference or a finding.
+
+    A tracked link between the same two nodes with the same relation, written again, is added to the existing link as
+    another location ([[REQ-LNK-010]]).
+    """
     target_id = resolver.resolve(written)
     if target_id is None:
         graph.findings.append(_broken_link_finding(resolver, written))
@@ -199,7 +204,11 @@ class _Resolver:
         return self.resolve_target(written.target, written.location.path)
 
     def resolve_target(self, target: str, written_in: str) -> str | None:
-        """Return the ID of the node a target names, for a link written in the file at `written_in`."""
+        """Return the ID of the node a target names, for a link written in the file at `written_in`.
+
+        The target's shape says what kind of node it names: a requirement, a code node, or a doc page or section
+        ([[REQ-LNK-002]]).
+        """
         if target.startswith("#"):
             page_id = self.page_by_path.get(written_in)
             if page_id is None:
@@ -236,6 +245,10 @@ class _Resolver:
 
 
 def _broken_link_finding(resolver: _Resolver, written: WrittenLink) -> Finding:
+    """Return the error for a link whose target does not exist, suggesting the closest existing targets.
+
+    Implements [[REQ-LNK-004]].
+    """
     message = f"link target {written.target!r} does not exist"
     if not written.target.startswith("#"):
         suggestions = difflib.get_close_matches(written.target, resolver.candidates_for(written.target), n=3)
@@ -254,6 +267,10 @@ def _decide_relation(written: WrittenLink, origin: Node | None, target: Node) ->
 def _explicit_relation(
     written: WrittenLink, origin: Node | None, target: Node
 ) -> tuple[Relation | None, Finding | None]:
+    """Return the relation written after a link as `{relation}`, or an error if it is unknown or cannot hold.
+
+    Implements [[REQ-LNK-008]].
+    """
     assert written.explicit_relation is not None
     try:
         relation = Relation(written.explicit_relation)
@@ -272,6 +289,11 @@ def _explicit_relation(
 def _inferred_relation(
     written: WrittenLink, origin: Node | None, target: Node
 ) -> tuple[Relation | None, Finding | None]:
+    """Return the relation a link gets from where it is written, or None for a reference ([[REQ-LNK-007]]).
+
+    A link from code to a requirement is `tests` when the code is a test ([[REQ-LNK-017]]) and `implements` otherwise
+    ([[REQ-LNK-016]]).
+    """
     if origin is None:
         return None, None
 
@@ -294,7 +316,10 @@ def _inferred_relation(
 def _field_relation(
     relation: Relation, label: str, written: WrittenLink, origin: Node, target: Node
 ) -> tuple[Relation | None, Finding | None]:
-    """Return the relation a field or `Design:` line gives, or an error if it cannot hold between these nodes."""
+    """Return the relation a field or `Design:` line gives, or an error if it cannot hold between these nodes.
+
+    Implements [[REQ-LNK-018]] for `refines:` and `explains:` lines and [[REQ-LNK-019]] for `Design:` lines.
+    """
     if _can_hold(relation, origin, target):
         return relation, None
     message = f"{label} link cannot link {_describe_kind(origin)} to {_describe_kind(target)} {target.id!r}"

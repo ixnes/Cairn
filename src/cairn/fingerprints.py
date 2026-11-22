@@ -4,7 +4,6 @@ Each reader normalizes its own kind of content (the Markdown reader collapses wh
 Python adapter drops comments and joins the syntax tree's tokens) and hashes the result here, so all fingerprints are
 computed the same way.
 
-Implements [[REQ-FP-001]], [[REQ-FP-002]], [[REQ-FP-003]] and [[REQ-FP-004]].
 Design: [[design/tracking#fingerprints]]
 """
 
@@ -22,7 +21,10 @@ FINGERPRINT_LENGTH = 12
 
 
 def fingerprint(normalized: str) -> str:
-    """Return the fingerprint of already normalized content."""
+    """Return the fingerprint of already normalized content.
+
+    It is the hash that [[REQ-FP-001]], [[REQ-FP-002]] and [[REQ-FP-003]] each ask for.
+    """
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:FINGERPRINT_LENGTH]
 
 
@@ -32,5 +34,8 @@ def collapse_whitespace(text: str) -> str:
 
 
 def markdown_content(text: str) -> str:
-    """Return Markdown text normalized for a fingerprint: emphasis markers removed and whitespace collapsed."""
+    """Return Markdown text normalized for a fingerprint: emphasis markers removed and whitespace collapsed.
+
+    Implements the normalizing of [[REQ-FP-002]].
+    """
     return collapse_whitespace(EMPHASIS_PATTERN.sub("", text))

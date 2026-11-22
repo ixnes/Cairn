@@ -1,7 +1,6 @@
 """Describing one node and its links, for `cairn show`.
 
-Implements the `cairn show` command of [[plan#slice-1]], and its part of [[REQ-QRY-016]]: each linked test is shown
-with its claim.
+Implements the `cairn show` command of [[plan#slice-1]].
 Design: [[design/graph#commands]]
 """
 
@@ -86,7 +85,10 @@ def _describe_link(graph: Graph, link: Link, node_id: str) -> tuple[str, str]:
 
 
 def _claim_line(node: Node) -> str:
-    """Return the line that shows a test's claim, "(no claim)" for a test without one, or "" for any other node."""
+    """Return the line that shows a test's claim, "(no claim)" for a test without one, or "" for any other node.
+
+    Implements the `cairn show` part of [[REQ-QRY-016]].
+    """
     if not node.is_test:
         return ""
     if node.claim is None:

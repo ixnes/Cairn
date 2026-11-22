@@ -6,7 +6,6 @@ Each function takes the repository's config and current graph and returns plain 
 server only registers them. They read `cairn.lock` on every call, so a clearance made from the command line shows up
 in the panel at once.
 
-Implements [[REQ-EDT-003]].
 Design: [[design/editor#review-panel]]
 """
 
@@ -49,7 +48,10 @@ REJECT = "cairn/reject"
 
 
 def review_items(config: Config, graph: Graph) -> list[dict[str, Any]]:
-    """Return every link that waits for someone, as the panel shows it: grouped by the client under its cause."""
+    """Return every link that waits for someone, as the panel shows it: grouped by the client under its cause.
+
+    Implements the list of [[REQ-EDT-003]].
+    """
     lock = read_lock(config.root)
     return [_item_json(graph, item) for item in assess(graph, lock, config.rules)]
 
@@ -59,6 +61,8 @@ def link_detail(config: Config, graph: Graph, first: str, second: str, relation:
 
     That is the link, both ends' text, the change to review as diff lines, why it waits, and the other links under the
     same cause.
+
+    Implements the difference and reason of [[REQ-EDT-003]].
 
     Raises:
         TrackingError: No link between the two nodes waits for anyone.
@@ -103,6 +107,8 @@ def node_text(graph: Graph, node_id: str) -> str | None:
 def accept_link(config: Config, graph: Graph, first: str, second: str, relation: str | None, note: str) -> str:
     """Accept one link that is ready for review, and return what was done, in a sentence.
 
+    Implements the accept verdict of [[REQ-EDT-003]].
+
     Side effect: writes `cairn.lock` and snapshots.
 
     Raises:
@@ -117,6 +123,8 @@ def accept_link(config: Config, graph: Graph, first: str, second: str, relation:
 
 def accept_cause(config: Config, graph: Graph, cause: str) -> str:
     """Accept every link under a cause that is ready for review, and return what was done, in a sentence.
+
+    Implements the accept verdict of [[REQ-EDT-003]], for a whole cause.
 
     Side effect: writes `cairn.lock` and snapshots.
 
@@ -139,6 +147,8 @@ def accept_cause(config: Config, graph: Graph, cause: str) -> str:
 
 def reject_link(config: Config, graph: Graph, first: str, second: str, relation: str | None, note: str) -> str:
     """Reject one link's clearance with a note, and return what was done, in a sentence.
+
+    Implements the reject verdict of [[REQ-EDT-003]].
 
     Side effect: writes `cairn.lock`.
 

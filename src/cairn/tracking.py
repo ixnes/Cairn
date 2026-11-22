@@ -7,9 +7,6 @@ says what it waits for: a clearance, a new clearance (stale), nothing while defe
 
 The CLI and the editor's review panel both call these functions; neither holds review logic of its own.
 
-Implements [[REQ-RUL-004]], [[REQ-RUL-005]], [[REQ-LST-001]], [[REQ-LST-002]], [[REQ-CLR-001]], [[REQ-CLR-002]],
-[[REQ-CLR-003]], [[REQ-CLR-004]], [[REQ-CLR-005]], [[REQ-CLR-006]], [[REQ-CLR-007]], [[REQ-QRY-011]] and the
-lock-file side of [[REQ-QRY-012]].
 Design: [[design/tracking]]
 """
 
@@ -75,6 +72,8 @@ class TrackedLink:
 class Change:
     """A watched end of a link that changed since the link's last review.
 
+    It keeps the end and the rule's level, so `cairn explain` can name the rule that fired ([[REQ-RUL-005]]).
+
     Attributes:
         node_id: The node that changed.
         end: Which end of the link it is.
@@ -97,8 +96,8 @@ class ReviewItem:
     Attributes:
         kind: Why it waits.
         state: What it waits for.
-        cause: The node it is grouped under: the end whose change made it suspect or warned, or, for a link-set event,
-            the link's upstream end.
+        cause: The node it is grouped under ([[REQ-CLR-006]]): the end whose change made it suspect or warned, or, for
+            a link-set event, the link's upstream end.
         link: The link as it is now, or None for a removed link.
         entry: The link's entry in the lock file, or None for an added link. For a relation changed or moved event, it
             is the old link's entry, which carries the event's clearance.
@@ -158,7 +157,11 @@ def tracked(graph: Graph, link: Link) -> TrackedLink:
 
 
 def assess(graph: Graph, lock: Lock, rules: tuple[Rule, ...]) -> list[ReviewItem]:
-    """Return every link that waits for someone, by comparing the graph with the lock file."""
+    """Return every link that waits for someone, by comparing the graph with the lock file.
+
+    These are what `status` returns ([[REQ-QRY-012]]): suspect and warned links, link-set events ([[REQ-LST-001]]) and
+    clearances that wait for review.
+    """
     current = {tracked(graph, link).key: tracked(graph, link) for link in graph.links}
     items: list[ReviewItem] = []
     added: list[TrackedLink] = []
@@ -179,7 +182,9 @@ def assess(graph: Graph, lock: Lock, rules: tuple[Rule, ...]) -> list[ReviewItem
 def clear(root: Path, graph: Graph, item: ReviewItem, kind: str, reason: str, who: str, today: str) -> None:
     """Clear a suspect link or a link-set event.
 
-    Records why it is fine and the version of its cause it was cleared against.
+    Records the kind, the reason, the cause and who cleared it ([[REQ-CLR-001]]), and the version of the cause it was
+    cleared against, so a later change to the cause makes the clearance stale ([[REQ-CLR-007]]). An empty or one-word
+    reason is refused ([[REQ-CLR-002]]).
 
     Side effect: changes the item's lock entry and writes a snapshot of the cause. The caller writes the lock file.
 
@@ -221,6 +226,9 @@ def accept(
 ) -> None:
     """Accept an item that is ready for review: record the link as reviewed as it is now, or forget a removed link.
 
+    Implements the accept verdict of [[REQ-CLR-004]]: it records the reviewer and the current fingerprints and
+    snapshots.
+
     Side effect: changes the lock and writes snapshots of the fingerprints it records. The caller writes the lock file.
 
     Raises:
@@ -257,6 +265,8 @@ def accept(
 
 def reject(item: ReviewItem, who: str, today: str, note: str) -> None:
     """Reject a clearance: the link goes back to needing one, with the reviewer's note.
+
+    Implements the reject verdict of [[REQ-CLR-004]].
 
     Side effect: changes the item's lock entry. The caller writes the lock file.
 
@@ -328,6 +338,8 @@ def find_item(items: list[ReviewItem], first: str, second: str, relation: str | 
 def git_identity(root: Path) -> str:
     """Return the git identity of whoever runs cairn, as `Name <email>`.
 
+    Clearances and reviews are recorded with it ([[REQ-CLR-001]], [[REQ-CLR-004]]).
+
     Raises:
         TrackingError: git has no user name or email configured.
     """
@@ -339,6 +351,10 @@ def git_identity(root: Path) -> str:
 
 
 def _changed_item(graph: Graph, rules: tuple[Rule, ...], link: TrackedLink, entry: LockEntry) -> ReviewItem | None:
+    """Return a suspect or warned item if an end the link's rules watch changed since its last review, or None.
+
+    Only the link's own ends are compared, so a suspect link never makes another suspect ([[REQ-RUL-004]]).
+    """
     changes = []
     ends = (
         (End.UPSTREAM, link.upstream, entry.upstream_fingerprint),
@@ -361,7 +377,10 @@ def _changed_item(graph: Graph, rules: tuple[Rule, ...], link: TrackedLink, entr
 
 
 def _link_set_events(graph: Graph, added: list[TrackedLink], removed: list[LockEntry]) -> list[ReviewItem]:
-    """Return link-set events, pairing a removed and an added link into one relation changed or moved event."""
+    """Return link-set events, pairing a removed and an added link into one relation changed or moved event.
+
+    Implements [[REQ-LST-001]].
+    """
     events = []
     unpaired_added = list(added)
     for entry in removed:
@@ -379,6 +398,11 @@ def _link_set_events(graph: Graph, added: list[TrackedLink], removed: list[LockE
 
 
 def _partner_of(entry: LockEntry, added: list[TrackedLink]) -> tuple[TrackedLink | None, ItemKind]:
+    """Return the added link that a removed one pairs with, and the event the pair is.
+
+    The same two ends is a relation changed event; the same upstream end and relation is a moved event
+    ([[REQ-LST-002]]).
+    """
     for link in added:
         if (link.downstream, link.upstream) == (entry.downstream, entry.upstream):
             return link, ItemKind.RELATION_CHANGED
@@ -389,6 +413,11 @@ def _partner_of(entry: LockEntry, added: list[TrackedLink]) -> tuple[TrackedLink
 
 
 def _clearance_state(graph: Graph, entry: LockEntry, cause: str) -> ItemState:
+    """Return what a link waits for, given its clearance.
+
+    A clearance made against an older version of the cause is stale ([[REQ-CLR-007]]), and a link cleared as
+    `deferred` is not ready for review ([[REQ-CLR-003]]).
+    """
     clearance = entry.clearance
     if clearance is None:
         return ItemState.NEEDS_CLEARANCE

@@ -13,10 +13,7 @@ Commands:
     cairn accept <a> <b>    Accept a link that is ready for review (or every one under `--cause`).
     cairn reject <a> <b>    Reject a link's clearance, with a note.
 
-Implements [[REQ-LNK-004]] (the `check` command), [[REQ-QRY-020]] and [[REQ-QRY-021]] (the `diff` command),
-[[REQ-QRY-011]] (`impact`), [[REQ-QRY-012]] (`status`), [[REQ-RUL-005]] (`explain`), [[REQ-CLR-001]] (`clear`) and
-[[REQ-CLR-004]] (`review`, `accept`, `reject`), the `cairn show` command of [[plan#slice-1]] and the `cairn lsp`
-command of [[plan#slice-1b]].
+Implements the `cairn show` command of [[plan#slice-1]] and the `cairn lsp` command of [[plan#slice-1b]].
 Design: [[design/graph#commands]]
 """
 
@@ -62,6 +59,9 @@ def main(arguments: list[str] | None = None) -> int:
 
     Exit codes: 0 when there is nothing to report as an error, 1 when `check` finds errors or `show` is given an
     unknown ID, 2 when cairn cannot run (no config, not a git repository).
+
+    The `diff` command is run here: it compares the graph at the revision with the current one ([[REQ-QRY-020]],
+    [[REQ-QRY-021]]).
     """
     parser = _build_parser()
     options = parser.parse_args(arguments)
@@ -140,6 +140,7 @@ def _load(start: Path) -> tuple[Config, Graph]:
 
 
 def _check(graph: Graph) -> int:
+    """Run `cairn check`: print every finding with its file and line, then a count ([[REQ-LNK-004]])."""
     findings = sorted(graph.findings, key=lambda finding: (str(finding.location), finding.message))
     for finding in findings:
         print(finding)
@@ -169,7 +170,11 @@ def _show(graph: Graph, node_id: str) -> int:
 
 
 def _tracking(options: argparse.Namespace, config: Config, graph: Graph) -> int:
-    """Run one of the tracking commands. They read `cairn.lock`; `clear`, `accept` and `reject` also write it."""
+    """Run one of the tracking commands. They read `cairn.lock`; `clear`, `accept` and `reject` also write it.
+
+    The commands are `status` ([[REQ-QRY-012]]), `explain` ([[REQ-RUL-005]]), `impact` ([[REQ-QRY-011]]), `clear`
+    ([[REQ-CLR-001]]), and `review`, `accept` and `reject` ([[REQ-CLR-004]]).
+    """
     root = config.root
     try:
         lock = read_lock(root)

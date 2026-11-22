@@ -2,7 +2,6 @@
 
 Markdown, docstrings and comments all use the same link syntax, so every reader finds links with this module.
 
-Implements [[REQ-LNK-001]] and [[REQ-LNK-011]].
 Design: [[design/reading#link-syntax]]
 """
 
@@ -36,7 +35,10 @@ class FoundLink:
 
 
 def find_links(line: str) -> list[FoundLink]:
-    """Return the links in one line of text, ignoring any inside inline code spans."""
+    """Return the links in one line of text, ignoring any inside inline code spans.
+
+    A link is `[[target]]`, optionally followed directly by `{relation}` ([[REQ-LNK-001]]).
+    """
     text = blank_code_spans(line)
     found = []
     for match in LINK_PATTERN.finditer(text):
@@ -51,5 +53,8 @@ def find_links(line: str) -> list[FoundLink]:
 
 
 def blank_code_spans(line: str) -> str:
-    """Return the line with every inline code span replaced by spaces of the same length."""
+    """Return the line with every inline code span replaced by spaces of the same length.
+
+    A link written inside a code span is then not found ([[REQ-LNK-011]]).
+    """
     return CODE_SPAN_PATTERN.sub(lambda match: " " * len(match.group(0)), line)

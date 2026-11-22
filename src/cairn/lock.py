@@ -5,7 +5,6 @@ way, so that two branches touching different links touch different lines. Each f
 in `.cairn/snapshots/`: the text of the node as written, named by the fingerprint. Snapshots no entry mentions are
 deleted when the lock file is written; old ones stay in git history.
 
-Implements [[REQ-LCK-001]], [[REQ-LCK-002]] and [[REQ-LCK-003]].
 Design: [[design/tracking#lock-file]]
 """
 
@@ -54,7 +53,7 @@ class Clearance:
 
 @dataclass
 class LockEntry:
-    """A reviewed link.
+    """A reviewed link, as `cairn.lock` records it ([[REQ-LCK-001]]).
 
     Attributes:
         downstream: The downstream node's ID.
@@ -127,6 +126,8 @@ def read_lock(root: Path) -> Lock:
 def write_lock(root: Path, lock: Lock) -> None:
     """Write `cairn.lock`, sorted by downstream, upstream and relation, and delete snapshots no entry mentions.
 
+    Implements [[REQ-LCK-002]].
+
     Side effect: writes `cairn.lock` and removes files from `.cairn/snapshots/`.
     """
     lines = ["# Written by cairn: the reviewed state of every tracked link. Do not edit by hand.", ""]
@@ -139,6 +140,8 @@ def write_lock(root: Path, lock: Lock) -> None:
 
 def write_snapshot(root: Path, fingerprint: str, text: str) -> None:
     """Keep the text behind a fingerprint, unless it is already kept.
+
+    Implements [[REQ-LCK-003]].
 
     Side effect: writes a file in `.cairn/snapshots/`.
     """
@@ -196,6 +199,7 @@ def _entry_from_toml(item: dict[str, Any]) -> LockEntry:
 
 
 def _entry_to_toml(entry: LockEntry) -> list[str]:
+    """Return one entry as TOML lines, its keys always in the same order ([[REQ-LCK-001]], [[REQ-LCK-002]])."""
     lines = [
         "[[link]]",
         f"downstream = {_toml_string(entry.downstream)}",

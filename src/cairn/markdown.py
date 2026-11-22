@@ -4,8 +4,6 @@ A Markdown file under the docs root is a page. In a file that belongs to a sourc
 requirement and a heading without one only groups requirements. In any other page, every heading is a doc section.
 Links are found everywhere except in code blocks and code spans.
 
-Implements [[REQ-FMT-001]], [[REQ-FMT-002]], [[REQ-FMT-003]], [[REQ-FMT-004]], [[REQ-FMT-005]], [[REQ-FMT-006]],
-[[REQ-FMT-007]], [[REQ-FMT-008]], and the pattern rule of [[REQ-SRC-004]].
 Design: [[design/reading#markdown]]
 """
 
@@ -97,7 +95,10 @@ def read_markdown(path: str, text: str, config: Config) -> ParsedFile:
 
 
 def _mark_code_blocks(lines: list[str]) -> list[bool]:
-    """Return, for each line, whether it is inside a fenced code block (fence lines included)."""
+    """Return, for each line, whether it is inside a fenced code block (fence lines included).
+
+    Those lines are not scanned for headings, fields or links ([[REQ-LNK-011]]).
+    """
     in_code_block = []
     open_fence: str | None = None
     for line in lines:
@@ -132,6 +133,7 @@ def _closes(fence: str | None, open_fence: str, line: str) -> bool:
 
 
 def _find_headings(lines: list[str], in_code_block: list[bool]) -> list[_Heading]:
+    """Return every heading, with its explicit `{#ID}` taken off the end of its title ([[REQ-FMT-001]])."""
     headings = []
     for index, line in enumerate(lines):
         if in_code_block[index]:
@@ -170,7 +172,11 @@ def _page_node(path: str, page_id: str, lines: list[str], headings: list[_Headin
 def _decide_heading_nodes(path: str, headings: list[_Heading], source: Source | None, result: ParsedFile) -> None:
     """Set each heading's node ID and record the page's anchors.
 
-    Also reports requirement IDs that do not match their source.
+    In a source file, a heading with an explicit ID is a requirement ([[REQ-FMT-001]]) and one without only groups
+    requirements ([[REQ-FMT-005]]). In any other page, every heading is a doc section, anchored by its explicit ID or
+    its slug ([[REQ-FMT-007]]).
+
+    Also reports requirement IDs that do not match their source's pattern ([[REQ-SRC-004]]).
     """
     used_slugs: set[str] = set()
     for heading in headings:
@@ -197,6 +203,13 @@ def _decide_heading_nodes(path: str, headings: list[_Heading], source: Source | 
 def _heading_node(
     path: str, lines: list[str], headings: list[_Heading], heading_number: int, source: Source | None
 ) -> Node:
+    """Return the requirement or doc section a heading is, with its content and fingerprint.
+
+    A requirement's content ends at the next heading of any level, so a nested requirement is not part of it
+    ([[REQ-FMT-006]]); its statement is that content without the notes ([[REQ-FMT-003]]), and only the statement is
+    fingerprinted ([[REQ-FP-001]]). A doc section's body runs to the next heading of the same or a higher level
+    ([[REQ-FMT-007]]) and is what its fingerprint covers ([[REQ-FP-002]]).
+    """
     heading = headings[heading_number]
     assert heading.node_id is not None
     first_body_index = heading.index + 1 + heading.field_count
@@ -247,6 +260,7 @@ def _next_heading_index(headings: list[_Heading], heading_number: int, any_level
 
 
 def _count_field_lines(lines: list[str], in_code_block: list[bool], start: int) -> int:
+    """Return how many `key: value` lines directly follow a heading: its fields ([[REQ-FMT-002]])."""
     count = 0
     index = start
     while index < len(lines) and not in_code_block[index] and FIELD_PATTERN.match(lines[index]):
@@ -262,7 +276,10 @@ def _read_field(path: str, lines: list[str], index: int) -> Field:
 
 
 def _split_notes(body: list[str]) -> tuple[str, str]:
-    """Split a requirement's body into its statement and its notes."""
+    """Split a requirement's body into its statement and its notes, which start at the first `Note:` paragraph.
+
+    Implements [[REQ-FMT-004]].
+    """
     for index, line in enumerate(body):
         starts_paragraph = index == 0 or body[index - 1].strip() == ""
         if starts_paragraph and line.startswith(NOTE_PREFIX):
@@ -271,6 +288,10 @@ def _split_notes(body: list[str]) -> tuple[str, str]:
 
 
 def _check_fields(node: Node) -> list[Finding]:
+    """Return a warning for each field that has no effect: an unknown key, or a link field with no link in it.
+
+    The known keys differ between a requirement ([[REQ-FMT-002]]) and a doc section ([[REQ-FMT-008]]).
+    """
     known_keys = REQUIREMENT_FIELD_KEYS if node.kind is NodeKind.REQUIREMENT else SECTION_FIELD_KEYS
     findings = []
     for node_field in node.fields:
@@ -343,7 +364,10 @@ def _unique_slug(title: str, used: set[str]) -> str:
 
 
 def slugify(title: str) -> str:
-    """Return the anchor Python-Markdown's table of contents generates for a heading title."""
+    """Return the anchor Python-Markdown's table of contents generates for a heading title.
+
+    It is a doc section's anchor when its heading has no explicit ID ([[REQ-FMT-007]]).
+    """
     # The table of contents slugs the rendered heading, so link syntax, backticks and emphasis go first.
     text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", title)
     text = text.replace("`", "").replace("*", "")
