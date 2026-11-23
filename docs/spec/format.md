@@ -10,8 +10,13 @@ of the heading line. The text before the ID is the requirement's title.
 ### Field lines {#REQ-FMT-002}
 
 Lines of the form `key: value` directly under a heading, up to the first blank line, are fields. The known keys on a
-requirement are `refines`, `relies-on`, `revision`, `tags` and `tested-by`. Cairn keeps unknown keys, shows them, and
-warns that they have no effect.
+requirement are `refines`, `relies-on`, `revision`, `tags`, `tested-by` and `withdrawn`. Cairn keeps unknown keys, shows
+them, and warns that they have no effect.
+
+### Withdrawing a requirement {#REQ-FMT-013}
+
+A requirement is withdrawn by a `withdrawn:` field that says why, and where its intent went if it went anywhere. Its
+heading, ID and statement stay as they were, so links to it keep resolving and its ID is never used again.
 
 ### The statement {#REQ-FMT-003}
 
@@ -65,3 +70,11 @@ principle needs no links. Nothing implements or tests a principle, and it is nev
 Requirement and doc files are valid Markdown that MkDocs renders with the `attr_list` extension. With the cairn MkDocs
 plugin, links render as links, field lines render as a compact strip under the heading, notes render as muted text, and
 requirements from read-only sources are marked as imported, with their revision.
+
+### Withdrawn requirements render apart {#REQ-FMT-012}
+refines: [[REQ-FMT-009]]
+
+With the cairn MkDocs plugin, a withdrawn requirement (one with a `withdrawn:` field, [[REQ-FMT-013]]) is not rendered
+among the page's current requirements but at the end of the page, in a collapsed section of withdrawn requirements,
+each with its reason and its statement as it was. Its anchor still works, so links to it from change pages and
+elsewhere still lead to it.

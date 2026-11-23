@@ -51,7 +51,7 @@ def test_slugs_drop_backticks_and_emphasis() -> None:
 | End-to-end | A real git repository on disk; the `cairn` command, its output and exit code | `tests/test_cli.py`, `tests/test_repository.py` |
 | Graph | Several files' contents, written in the test; the link graph, its links and findings | `tests/test_graph.py`, `tests/test_show.py` |
 | Reader | One file or config; the nodes, links and findings read from it | `tests/test_markdown.py`, `tests/test_python_adapter.py`, `tests/test_links.py`, `tests/test_config.py` |
-| Self-check | Cairn's own repository; `cairn check` passes ([[REQ-USE-004]]) | `tests/test_cli.py` |
+| Self-check | Cairn's own repository; `cairn check` passes (an internal test: a practice, not a requirement) | `tests/test_cli.py` |
 
 End-to-end claims are the closest to the requirements and are read first in a review. Graph and reader claims pin down
 the detail. A behavior is tested at the lowest layer that can show it, and at the end-to-end layer when a user would

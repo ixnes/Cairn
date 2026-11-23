@@ -29,7 +29,7 @@ from cairn.model import (
     WrittenLink,
 )
 
-REQUIREMENT_FIELD_KEYS = {"refines", "revision", "tags", "test"}
+REQUIREMENT_FIELD_KEYS = {"refines", "revision", "tags", "test", "withdrawn"}
 SECTION_FIELD_KEYS = {"explains", "tags"}
 
 HEADING_PATTERN = re.compile(r"^(#{1,6})\s+(.*?)\s*#*\s*$")
@@ -230,6 +230,7 @@ def _heading_node(
             source_id=source.id,
             fingerprint=fingerprint(collapse_whitespace(statement)),
             source_text=_join(lines[heading.index : body_end]),
+            withdrawn=_withdrawn_reason(fields),
         )
 
     body_end = _next_heading_index(headings, heading_number, any_level=False, line_count=len(lines))
@@ -273,6 +274,17 @@ def _read_field(path: str, lines: list[str], index: int) -> Field:
     match = FIELD_PATTERN.match(lines[index])
     assert match is not None
     return Field(key=match.group(1), value=match.group(2).strip(), location=Location(path, index + 1))
+
+
+def _withdrawn_reason(fields: tuple[Field, ...]) -> str:
+    """Return the reason a requirement's `withdrawn:` field gives, or an empty string if it has none.
+
+    Implements [[REQ-FMT-013]]. A `withdrawn:` field with no text still withdraws the requirement.
+    """
+    for node_field in fields:
+        if node_field.key == "withdrawn":
+            return node_field.value or "withdrawn"
+    return ""
 
 
 def _split_notes(body: list[str]) -> tuple[str, str]:

@@ -2,7 +2,16 @@
 
 from pathlib import Path
 
-from cairn.lock import SNAPSHOT_FOLDER, Clearance, Lock, LockEntry, read_lock, write_lock, write_snapshot
+from cairn.lock import (
+    SNAPSHOT_FOLDER,
+    Clearance,
+    Lock,
+    LockEntry,
+    Withdrawal,
+    read_lock,
+    write_lock,
+    write_snapshot,
+)
 from cairn.model import Relation
 
 
@@ -24,8 +33,9 @@ CLEARANCE = Clearance(
     reason='still holds, "quoted" and\nsplit',
     cause="REQ-ACC-001",
     cause_fingerprint="ccc333",
-    cleared_by="Agent <a@example.invalid>",
+    cleared_by="Owner <o@example.invalid>",
     cleared_at="2026-11-22",
+    actor="Claude Code",
 )
 
 
@@ -72,3 +82,18 @@ def test_snapshots_no_entry_mentions_are_deleted_when_the_lock_is_written(tmp_pa
 
     remaining = sorted(path.name for path in (tmp_path / SNAPSHOT_FOLDER).iterdir())
     assert remaining == ["aaa111", "bbb222", "ccc333"]
+
+
+def test_the_lock_file_keeps_each_accepted_withdrawal(tmp_path: Path) -> None:
+    """An accepted withdrawal is written to the lock file with its reason and reviewer, and read back the same.
+
+    Tests [[REQ-LST-003]].
+    """
+    withdrawal = Withdrawal(
+        "REQ-ACC-001", "merged into the boundary rule", "Reviewer <r@example.invalid>", "2026-11-23"
+    )
+    lock = Lock(withdrawn={withdrawal.requirement: withdrawal})
+
+    write_lock(tmp_path, lock)
+
+    assert read_lock(tmp_path).withdrawn == lock.withdrawn

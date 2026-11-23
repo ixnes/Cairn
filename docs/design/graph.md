@@ -151,4 +151,4 @@ what a test is and how it is marked internal, but only the graph knows whether i
 
 The graph is tested with several small files written in the test (`tests/test_graph.py`, `tests/test_show.py`): the
 graph layer of [[testing#layers]]. `tests/test_cli.py` runs `cairn check` and `cairn show` on a real repository, and on
-cairn's own ([[REQ-USE-004]]).
+cairn's own, as an internal test that keeps this repository passing its own check.

@@ -84,10 +84,13 @@ part of its parent's statement. A doc section's body runs to the next heading of
 includes its subsections.
 
 ### Field lines, statements and notes {#fields}
-explains: [[REQ-FMT-002]], [[REQ-FMT-003]], [[REQ-FMT-004]], [[REQ-FMT-008]]
+explains: [[REQ-FMT-002]], [[REQ-FMT-003]], [[REQ-FMT-004]], [[REQ-FMT-008]], [[REQ-FMT-013]]
 
 Lines of the form `key: value` directly under a heading, up to the first line that is not one, are **fields**. Known
-keys on a requirement are `refines`, `revision` and `tags`; on a doc section, `explains` and `tags`. An unknown key is
+keys on a requirement are `refines`, `revision`, `tags` and `withdrawn`; on a doc section, `explains` and `tags`. A
+`withdrawn:` field sets the requirement's `withdrawn` reason (an empty field still withdraws it); the requirement is
+read as any other, statement and fingerprint included, and what that means is up to the graph and tracking
+([[design/tracking#withdrawn]]). An unknown key is
 kept and shown, with a warning that it has no effect, and a `refines:` or `explains:` field with no link in it is a
 warning too. Links on a `refines:` or `explains:` line carry that field as their context, which is how the graph knows
 they are `refines` or `explains` links ([[design/graph#relations]]).

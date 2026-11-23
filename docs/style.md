@@ -32,6 +32,17 @@ code harder to read, legibility wins and the exception is explained in a comment
 - Functions are verbs (`resolve_target`), values are nouns (`resolved_links`), booleans read as questions
   (`is_test`, `has_explicit_id`).
 
+## Vocabulary {#vocabulary}
+
+What cairn shows people (command output, messages, the review panel, its docs) uses plain words that do not suggest a
+quality process ([[approach#vocabulary]]):
+
+- *review*, not *approval*; *accept*, not *approve*;
+- *link graph*, not *traceability*;
+- the relation `tests`, not *verifies*; *check*, not *verification*.
+
+Text cairn shows from a requirement, a doc or a read-only source is shown as written, in its own words.
+
 ## Types {#types}
 
 - **Type hints on every function signature**, public or private.

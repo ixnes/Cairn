@@ -8,7 +8,7 @@
 
 import * as vscode from "vscode";
 import { LanguageClient } from "vscode-languageclient/node";
-import { Item, openItem, ReviewTree, showEnd } from "./review";
+import { Item, linkOf, openItem, ReviewTree, showEnd } from "./review";
 
 interface EndDetail {
   end: string;
@@ -250,7 +250,11 @@ function linkPage(detail: Detail, current: Item, queue: Item[]): string {
   return `<nav><a href="#" data-command="back">← Back to list</a></nav>
 <header>
   <div class="where">${where}</div>
-  <h1><span class="node">${esc(other)}</span> <span class="relation">${esc(detail.relation)}</span> <span class="node">${esc(current.cause)}</span></h1>
+  ${
+    detail.kind === "withdrawn"
+      ? `<h1><span class="node">${esc(current.cause)}</span> <span class="relation">withdrawn</span></h1>`
+      : `<h1><span class="node">${esc(other)}</span> <span class="relation">${esc(detail.relation)}</span> <span class="node">${esc(current.cause)}</span></h1>`
+  }
   <div class="badges"><span class="badge">${esc(detail.kind)}</span><span class="badge ${ready ? "ready" : "waiting"}">${esc(detail.state)}</span></div>
 </header>
 <main>
@@ -280,6 +284,8 @@ function questionFor(detail: Detail): string {
   };
   const verb = verbs[detail.relation] ?? detail.relation;
   switch (detail.kind) {
+    case "withdrawn":
+      return `${detail.cause} has been withdrawn: ${detail.reason}. Is the withdrawal right? Accepting it forgets ${plural(detail.withdrawnLinks.length, "reviewed link")} to it, and cairn then ignores links to it.`;
     case "added":
       return `New link: does ${downstream.id} ${verb} ${upstream.id}?`;
     case "suspect":
@@ -318,7 +324,14 @@ function quickAnswers(detail: Detail, current: Item): string {
           `<li><a href="#" data-command="openSibling" data-index="${index}">${esc(sibling.upstream.id === current.cause ? sibling.downstream.id : sibling.upstream.id)}</a><span class="dim"> ${esc(sibling.relation)} · ${esc(sibling.kind)}, ${esc(sibling.state)}</span></li>`,
       )
       .join("") || `<li class="dim">none</li>`;
-  return `<ul class="answers">
+  const forgotten = detail.withdrawnLinks
+    .map((link) => `<li>${esc(link.downstream)} <span class="dim">${esc(link.relation)}</span> ${esc(link.upstream)}</li>`)
+    .join("");
+  const withdrawn =
+    detail.kind === "withdrawn"
+      ? `<details open><summary>Reviewed links it forgets (${detail.withdrawnLinks.length})</summary><ul class="answers">${forgotten || `<li class="dim">none</li>`}</ul></details>`
+      : "";
+  return `${withdrawn}<ul class="answers">
   ${changed}
   <li><a href="#" data-command="openBoth">Show both ends side by side</a></li>
   ${ends}
@@ -330,10 +343,6 @@ function quickAnswers(detail: Detail, current: Item): string {
 
 function plural(count: number, word: string): string {
   return `${count} ${word}${count === 1 ? "" : "s"}`;
-}
-
-function linkOf(item: Item): { first: string; second: string; relation: string } {
-  return { first: item.downstream.id, second: item.upstream.id, relation: item.relation };
 }
 
 function sameLink(first: Item, second: Item): boolean {

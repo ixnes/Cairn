@@ -100,12 +100,38 @@ pending review: **added**, **removed** or **relation changed**.
 A removed link and an added link with the same upstream node and relation, in the same change, are reported as one
 **moved** event.
 
+### A withdrawal is reviewed once {#REQ-LST-003}
+
+When a requirement is withdrawn ([[REQ-FMT-013]]) and `cairn.lock` does not yet record its withdrawal, cairn reports
+one **withdrawn** item for it, with its reason and the links to it that had been reviewed. It is reviewed directly,
+without a clearance. Accepting it records the withdrawal in `cairn.lock`, with the reviewer, and forgets those links.
+
+### Withdrawn requirements are not reviewed {#REQ-LST-004}
+
+Links to or from a withdrawn requirement are not tracked for review: they are never reported as added, suspect,
+warned or removed, and once its withdrawal is accepted the requirement has no review items at all.
+
 ## Clearance and review
 
 ### Clearing {#REQ-CLR-001}
 
 A suspect link, or a link-set event other than an added link, is cleared with a kind (`updated`, `no-impact` or
-`deferred`), a reason, the node whose change caused it, and the identity of whoever cleared it.
+`deferred`, or, for a removed, moved or relation changed link only, `intended`), a reason, the node whose change caused
+it, and the git identity of the person responsible for the clearance.
+
+### Who did the clearing {#REQ-CLR-008}
+refines: [[REQ-CLR-001]]
+
+When the clearing is done by someone other than the person whose git identity is recorded, such as a coding agent
+working in their checkout, the clearance also records that actor's name, and cairn shows both: "cleared by Claude Code
+for Erik Lampe". The actor is given with `cairn clear --by`, or by the `CAIRN_ACTOR` environment variable.
+
+### Clearing a whole cause {#REQ-CLR-009}
+refines: [[REQ-CLR-001]]
+
+`cairn clear --cause <id>` clears, with one kind and reason, every link under that cause that needs a clearance or
+whose clearance is stale. Links under the cause that are ready for review, deferred, or need no clearance are left as
+they are.
 
 ### Reasons are not empty {#REQ-CLR-002}
 

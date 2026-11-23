@@ -110,6 +110,40 @@ links a requirement or is marked `Internal:`. `cairn check` enforces that ([[REQ
      several requirements' work; splitting them is a code change, not done here.
    - **Private functions gained docstrings** to carry their links, and the handlers nested in
      [[src/cairn/lsp.py::create_server]] gained one line each.
+8. **[[REQ-FMT-012]], new: withdrawn requirements render apart.** Stated by the owner while cleaning up, after
+   deleting the withdrawn [[REQ-USE-001]] to [[REQ-USE-003]] broke 12 links from change pages: the Markdown is not
+   how requirements are meant to be read, so a withdrawn requirement stays where it is, and the MkDocs plugin sets it
+   apart, collapsed at the end of its page, with its anchor still working. Scheduled in slice 4 with the plugin. The
+   rule in [[spec/index]] now says why a withdrawn requirement stays in place.
+9. **[[REQ-USE-005]], plain vocabulary, withdrawn.** Raised by the owner: it had no tests, and no automated test or
+   step in a design verification protocol could check it in a meaningful way; a scan of strings for forbidden words is
+   a lint, not verification. Its three parts went where they belong: the words to [[style#vocabulary]] as a writing
+   rule, their reason stays in [[approach#vocabulary]], and the relation name `tests` was already fixed by
+   [[REQ-LNK-005]]. `AGENTS.md` and [[guide/requirements]] now cite the style rule.
+10. **[[guide/requirements#verifiable]], new rule: a requirement must be verifiable** by an automated test or by a step
+   a tester can carry out and an auditor can review. The owner's bar, used to withdraw [[REQ-USE-005]], written down
+   for whoever proposes the next requirement.
+11. **[[REQ-USE-004]], cairn tracks itself, withdrawn.** Raised by the owner during review: it was the only live
+   requirement left in its area, and by [[guide/requirements#verifiable]] it describes how this repository is
+   developed, not what cairn does for its users. It stays a practice (`AGENTS.md`, [[plan#slices]]); the self-check
+   test keeps its claim and is now marked `Internal:`. The owner had already accepted its two links; they show up as
+   removed events, as the review should.
+12. **Who clears, and how, agreed with the owner** after a clearance by the agent would have been recorded under the
+   owner's name. [[REQ-CLR-001]] gains the kind `intended` for links removed, moved or changed on purpose, and says the
+   git identity recorded is the person responsible; new [[REQ-CLR-008]]: a clearance records the actor when it is not
+   that person (`--by`, `CAIRN_ACTOR`), shown as "Claude Code for Erik Lampe"; new [[REQ-CLR-009]]: `cairn clear
+   --cause` clears every link under a cause that needs it. `AGENTS.md` gains rule 7: agents clear what their changes
+   disturb, under their own name, and never review. Self-review stays allowed; marking it, and forbidding it for
+   teams, are deferred ([[design/tracking#clearance]]).
+13. **Withdrawn requirements are marked, reviewed once, then ignored.** Raised by the owner during review: the five
+   withdrawn [[spec/use]] requirements kept coming back as review items, and withdrawing one should be brought to the
+   reviewer's attention once. New [[REQ-FMT-013]]: a `withdrawn:` field marks a withdrawn requirement, and its heading,
+   ID and statement stay. New [[REQ-LST-003]]: one withdrawn item per withdrawal, with the reviewed links it forgets,
+   accepted directly and recorded in `cairn.lock`. New [[REQ-LST-004]]: links to or from a withdrawn requirement are
+   not tracked for review. New [[REQ-LNK-020]]: a tracked link left to one is a `cairn check` warning.
+   [[REQ-FMT-012]] now keys off the field, and [[REQ-FMT-002]] lists `withdrawn` as a known key. [[REQ-USE-001]] to
+   [[REQ-USE-005]] now carry the field, and their statements, replaced by "Withdrawn." earlier on this branch, are back
+   as they were (from `e12d2f0` for 001 to 003, `ec7256c` for 004 and 005).
 
 ## Decisions
 
@@ -139,6 +173,18 @@ links a requirement or is marked `Internal:`. `cairn check` enforces that ([[REQ
 8. **`cairn show` prints a claim on its own line under the test's link**, indented, as `claim: ...` or `(no claim)`.
 9. **The internal tests say why in their reason**, and the two about git point at where that was decided
    ([[changes/slice-1]], decision 1; [[changes/approach]], open question 4).
+10. **The three withdrawn requirements were restored, not archived elsewhere.** Options discussed with the owner: an
+   archive page, treating change-page links as history (warnings), resolving old links from git history, or rewriting
+   them as plain text. The owner chose to keep them in place and solve the clutter in rendering ([[REQ-FMT-012]]),
+   which keeps history resolving and IDs reserved with no new mechanism. The owner's removal of the "From slice 1
+   onward" note under [[REQ-USE-004]] was kept.
+11. **A withdrawal is reviewed directly, without a clearance**, like an added link: it is already an intent change the
+   owner decided, so a clearance would only repeat it ([[design/tracking#withdrawn]]).
+12. **A withdrawal is named by the requirement alone.** `cairn accept REQ-USE-005`, and in the panel's requests an
+   empty second end; `cairn accept --cause` works too, since the cause is the requirement. `cairn explain` and
+   `cairn clear` take links only.
+13. **The reason is plain text in the field; links to where the intent went stay in the note**, so the field adds no
+   links to the graph.
 
 ## Changes
 
@@ -162,12 +208,23 @@ links a requirement or is marked `Internal:`. `cairn check` enforces that ([[REQ
 - Tests: `tests/test_cli.py`, `tests/test_config.py`, `tests/test_graph.py`, `tests/test_links.py`,
   `tests/test_markdown.py`, `tests/test_python_adapter.py`, `tests/test_repository.py`, `tests/test_show.py`
   reworked; new tests for claims, internal marks, the unlinked-test error and claims in `cairn show`.
+- Withdrawn requirements: [[src/cairn/model.py]] (`Node.withdrawn`), [[src/cairn/markdown.py]] (the field),
+  [[src/cairn/graph.py]] (the warning), [[src/cairn/lock.py]] (`Withdrawal`, `[[withdrawn]]` entries),
+  [[src/cairn/tracking.py]] (the withdrawn item, accepting it, `find_withdrawal`), [[src/cairn/report.py]],
+  [[src/cairn/review_requests.py]], [[src/cairn/cli.py]], the VS Code extension (`review.ts`, `detail.ts`; still
+  0.2.0); [[spec/use]] migrated; [[design/tracking#withdrawn]], [[design/reading#fields]],
+  [[guide/requirements#withdrawing]], [[spec/index]], [[how-to/add-a-requirement]]. Tests in
+  `tests/test_markdown.py`, `tests/test_graph.py`, `tests/test_lock.py`, `tests/test_tracking.py`,
+  `tests/test_review_panel.py`.
 
 ## Verification
 
 - `uv run --no-sync ruff format`, `ruff check`, `mypy` (strict, 39 files): clean.
 - `uv run --no-sync pytest`: 165 passed (123 before the branch).
 - `uv run --no-sync cairn check`: 0 errors, 0 warnings.
+- After withdrawn requirements: ruff format, ruff check and mypy clean; pytest 178 passed; `cairn check` 0 errors,
+  0 warnings; `cairn status` shows the five withdrawals, [[REQ-USE-004]] folding its two reviewed links. The extension
+  compiles and packages; it was not tried in VS Code.
 - A script over `tests/test_*.py` found no test whose docstring is missing, starts with `Tests`, or neither links a
   requirement nor says `Internal:`.
 - `--no-sync` because plain `uv run` tried to reinstall cairn while `cairn.exe` was locked, probably by a running
@@ -188,3 +245,7 @@ links a requirement or is marked `Internal:`. `cairn check` enforces that ([[REQ
 3. Tests written in slices 1b and 2 already had claims and were not split further. Some check more than one thing
    (`test_hover_shows_the_target_and_its_links_from_its_own_side`, several in `tests/test_tracking.py`). Split them
    now, or during your review?
+6. The code knows a requirement field `test`, which no requirement names; [[REQ-FMT-002]] has `tested-by`. Is `test`
+   a slip for `tested-by`, to be fixed when slice 2c teaches the code the newer keys?
+7. `cairn status` counts a withdrawal as one of the "links" that wait, though it is a requirement. Good enough, or
+   should the summary say "items"?

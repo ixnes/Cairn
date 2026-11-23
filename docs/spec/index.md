@@ -8,7 +8,7 @@ Requirements are grouped by area:
 
 | Page | Area | IDs |
 |---|---|---|
-| [[spec/use]] | Cairn tracking itself, and its vocabulary; what cairn is for is in [[approach#principles]] | `REQ-USE` |
+| [[spec/use]] | Withdrawn: what cairn is for is now in [[approach#principles]], and the rest were practices | `REQ-USE` |
 | [[spec/sources]] | Where requirements come from | `REQ-SRC` |
 | [[spec/format]] | How requirements and doc sections are written | `REQ-FMT` |
 | [[spec/links]] | Link syntax, node IDs, relations, checking | `REQ-LNK` |
@@ -21,5 +21,7 @@ Requirements are grouped by area:
 Which slice builds which requirements is in [[plan]].
 
 Changing a requirement is an intent change: it is flagged to the owner first and recorded on the branch's change page.
-Requirement IDs are never reused; a requirement that is withdrawn keeps its heading with the statement "Withdrawn." and
-a note saying why.
+Requirement IDs are never reused. A requirement is withdrawn with a `withdrawn:` field that says why, and keeps its
+heading and statement ([[REQ-FMT-013]]). It stays where it is in the Markdown, so the links to it from change pages keep
+resolving and its ID stays taken; the docs site sets it apart ([[REQ-FMT-012]]). How to withdraw one is in
+[[guide/requirements#withdrawing]].

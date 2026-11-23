@@ -127,7 +127,26 @@ def build_graph(config: Config, parsed_files: list[ParsedFile]) -> Graph:
             _add_written_link(graph, resolver, written, links_by_key)
     graph.links = list(links_by_key.values())
     graph.findings.extend(_unlinked_tests(graph))
+    graph.findings.extend(_links_to_withdrawn(graph))
     return graph
+
+
+def _links_to_withdrawn(graph: Graph) -> list[Finding]:
+    """Return a warning at each place a tracked link to or from a withdrawn requirement is written ([[REQ-LNK-020]]).
+
+    References, such as mentions on change pages, are not warned about: only tracked links claim something about the
+    requirement.
+    """
+    findings: list[Finding] = []
+    for link in graph.links:
+        for end in (link.origin, link.target):
+            node = graph.nodes[end]
+            if not node.is_withdrawn:
+                continue
+            other = link.target if end == link.origin else link.origin
+            message = f"{other} {link.relation.value} the withdrawn requirement {end}; remove the link"
+            findings.extend(Finding(Severity.WARNING, message, location) for location in link.locations)
+    return findings
 
 
 def _unlinked_tests(graph: Graph) -> list[Finding]:

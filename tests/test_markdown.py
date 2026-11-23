@@ -213,3 +213,18 @@ def test_a_link_before_the_first_heading_belongs_to_the_page() -> None:
 
     assert link.origin == "design"
     assert link.context is LinkContext.PROSE
+
+
+def test_a_withdrawn_field_withdraws_the_requirement_and_keeps_its_statement() -> None:
+    """A `withdrawn:` field marks a requirement withdrawn with its reason, and its statement stays as it was.
+
+    Tests [[REQ-FMT-013]].
+    """
+    page = "# Links\n\n### Link syntax {#REQ-LNK-001}\nwithdrawn: replaced by a principle\n\nA link is `[[target]]`.\n"
+    parsed = read_markdown("docs/spec/links.md", page, spec_config())
+
+    (requirement,) = [node for node in parsed.nodes if node.id == "REQ-LNK-001"]
+    assert requirement.is_withdrawn
+    assert requirement.withdrawn == "replaced by a principle"
+    assert requirement.text == "A link is `[[target]]`."
+    assert parsed.findings == []

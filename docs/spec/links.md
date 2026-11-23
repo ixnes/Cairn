@@ -108,3 +108,9 @@ refines: [[REQ-LNK-014]]
 
 A Python test is marked internal by a paragraph of its docstring that starts with `Internal:` followed by the reason. A
 mark with no reason is an error.
+
+### A tracked link to a withdrawn requirement is a warning {#REQ-LNK-020}
+
+`cairn check` warns about every tracked link to or from a withdrawn requirement ([[REQ-FMT-013]]), at each place it is
+written, so the links left behind by a withdrawal are found. A reference to it, such as a mention on a change page,
+is not warned about.

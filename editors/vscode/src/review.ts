@@ -47,6 +47,19 @@ export interface Item {
   clearance: Clearance | null;
   rejection: string;
   changes: Change[];
+  /** For a withdrawn requirement: why, and the reviewed links that accepting the withdrawal forgets. */
+  reason: string;
+  withdrawnLinks: { downstream: string; upstream: string; relation: string }[];
+}
+
+const WITHDRAWN = "withdrawn";
+
+/** The request parameters that name an item: a link by its ends, or a withdrawn requirement by its ID alone. */
+export function linkOf(item: Item): { first: string; second: string; relation: string } {
+  if (item.kind === WITHDRAWN) {
+    return { first: item.cause, second: "", relation: "" };
+  }
+  return { first: item.downstream.id, second: item.upstream.id, relation: item.relation };
 }
 
 interface Answer {
@@ -131,7 +144,12 @@ export class ReviewTree implements vscode.TreeDataProvider<Entry> {
 
     const item = entry.item;
     const tree = new vscode.TreeItem(otherEndOf(item), vscode.TreeItemCollapsibleState.None);
-    tree.description = this.showEverything ? `${item.relation} · ${item.kind}, ${item.state}` : `${item.relation} · ${item.kind}`;
+    tree.description =
+      item.kind === WITHDRAWN
+        ? item.reason
+        : this.showEverything
+          ? `${item.relation} · ${item.kind}, ${item.state}`
+          : `${item.relation} · ${item.kind}`;
     tree.tooltip = tooltipOf(item);
     tree.iconPath = iconOf(item);
     const ready = item.state === READY;
@@ -199,11 +217,7 @@ export async function acceptItem(client: LanguageClient, tree: ReviewTree, entry
     return;
   }
   const item = entry.item;
-  const answer = await client.sendRequest<Answer>("cairn/accept", {
-    first: item.downstream.id,
-    second: item.upstream.id,
-    relation: item.relation,
-  });
+  const answer = await client.sendRequest<Answer>("cairn/accept", linkOf(item));
   await afterAction(answer, tree);
 }
 
@@ -216,12 +230,7 @@ export async function rejectItem(client: LanguageClient, tree: ReviewTree, entry
     return;
   }
   const item = entry.item;
-  const answer = await client.sendRequest<Answer>("cairn/reject", {
-    first: item.downstream.id,
-    second: item.upstream.id,
-    relation: item.relation,
-    note,
-  });
+  const answer = await client.sendRequest<Answer>("cairn/reject", { ...linkOf(item), note });
   await afterAction(answer, tree);
 }
 
@@ -279,6 +288,9 @@ function byAreaThenId(first: string, second: string): number {
 
 /** The end of a link that is not its cause: what the reviewer checks against the cause. */
 function otherEndOf(item: Item): string {
+  if (item.kind === WITHDRAWN) {
+    return "withdrawn";
+  }
   return item.upstream.id === item.cause ? item.downstream.id : item.upstream.id;
 }
 
@@ -302,6 +314,9 @@ function textUri(label: string, query: string): vscode.Uri {
 
 function tooltipOf(item: Item): vscode.MarkdownString {
   const lines = [`**${item.description}**`, "", `${item.kind}, ${item.state}; cause: \`${item.cause}\``];
+  if (item.reason !== "") {
+    lines.push("", `Reason: ${item.reason}`);
+  }
   if (item.clearance !== null) {
     lines.push("", `Cleared *${item.clearance.kind}* by ${item.clearance.clearedBy}:`, "", item.clearance.reason);
   }
@@ -329,6 +344,8 @@ function iconOf(item: Item): vscode.ThemeIcon {
       return new vscode.ThemeIcon("diff-removed");
     case "warned":
       return new vscode.ThemeIcon("info");
+    case WITHDRAWN:
+      return new vscode.ThemeIcon("circle-slash");
     default:
       return new vscode.ThemeIcon("diff-modified");
   }

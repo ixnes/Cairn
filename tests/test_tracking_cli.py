@@ -63,3 +63,25 @@ def test_a_changed_requirement_is_cleared_then_reviewed_with_its_diff(
     assert "cleared updated by Reviewer <reviewer@example.invalid>: now the smaller one" in captured.out
     assert "-Apply the larger tolerance." in captured.out
     assert "+Apply the smaller tolerance." in captured.out
+
+
+def test_clearing_a_cause_clears_every_link_under_it_as_the_actor(
+    repository: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`cairn clear --cause` clears every link under a cause that needs one, recording the actor from `CAIRN_ACTOR`.
+
+    Tests [[REQ-CLR-008]] and [[REQ-CLR-009]].
+    """
+    write_files(repository, {"src/other.py": 'def also(value):\n    """Also [[REQ-ACC-001]]."""\n'})
+    run(repository, "accept", "--cause", "REQ-ACC-001")
+    write_files(repository, {"docs/spec/accuracy.md": SPEC.replace("larger", "smaller")})
+    monkeypatch.setenv("CAIRN_ACTOR", "Claude Code")
+    capsys.readouterr()
+
+    exit_code = run(repository, "clear", "--cause", "REQ-ACC-001", "--kind", "no-impact", "--reason", "wording only")
+    run(repository, "review")
+
+    output = capsys.readouterr().out
+    assert exit_code == EXIT_OK
+    assert output.count("Cleared ") == 2
+    assert output.count("cleared no-impact by Claude Code for Reviewer <reviewer@example.invalid>") == 2

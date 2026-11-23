@@ -12,7 +12,7 @@ says why).
 | 2b. Review panel | A review view in VS Code: what waits for review, grouped by cause; VS Code's diff; accept and reject | Reviewing in the editor | `REQ-EDT-003` |
 | 2c. Approach additions | `tested-by:` and gaps, principles, foreign sources and `relies-on`, edits to read-only sources, required links | Declared limits, principles and other repositories' requirements | `REQ-FP-005`, `REQ-LCK-004`, `REQ-QRY-017`, `REQ-SRC-003`, `005`, `006`, `REQ-LNK-012`, `013`, `REQ-FMT-010`, `011` and the new field keys in `002` and `008` |
 | 3. Queries | `brief`, `links`, `find`; MCP server (which also exposes the suspect commands); detail levels; query log | Agents follow links instead of grepping; usage is logged | `REQ-QRY-001`–`010`, `013`, `014`, `019` |
-| 4. Editor | The rest of the language server, MkDocs plugin | Suspects in the editor and a rendered site | `REQ-EDT-004`, `006`, `012`–`014`, `REQ-FMT-009` |
+| 4. Editor | The rest of the language server, MkDocs plugin | Suspects in the editor and a rendered site | `REQ-EDT-004`, `006`, `012`–`014`, `REQ-FMT-009`, `012` |
 | 5. Agent delivery and review | Hooks (the review panel moved to slice 2b) | The full loop | `REQ-QRY-015` |
 | 6+. Breadth | More language adapters, regions, the hard cases | Portability | `REQ-ANC-003`, `REQ-EDT-005` |
 | Later. Evals | Linking pass on a corpus, tasks from real history, three-arm harness | Evidence on whether links and the query layer save agents tokens | `REQ-EVL` |
@@ -118,7 +118,6 @@ test rework:
 Not adopted: `Used by:` and `Uses:` lines in module docstrings (find references in the editor covers them).
 
 ## Why slices, in this order {#slices}
-explains: [[REQ-USE-004]]
 
 Each slice ends in something usable, so the owner can use and review it before the next one starts, and cairn tracks
 its own spec from slice 1, so every later slice is built under the links it checks.
@@ -139,6 +138,14 @@ and why it waits, are in [[design/queries#evals]].
 
 Not scheduled in any slice, and not designed in detail yet:
 
+- **Requirement IDs that cannot collide.** Today only an ID used twice in one tree is caught (`cairn check`,
+  [[REQ-SRC-004]]); agents pick the next number by reading the spec, nothing stops a deleted ID from being reused, and
+  two branches that each add the same next number collide only when merged. The owner's idea: agents give a new
+  requirement a **provisional ID** that cannot collide (the area and a short random tag, such as `REQ-LNK-~7f3a`, fixed
+  when the requirement is written; not its fingerprint, which changes as it is edited), and the tool **numbers them**
+  when it is time for readable names, such as on merge, rewriting every link (Markdown, docstrings, change pages,
+  `cairn.lock`). Merges are serial, so numbering never races. Related: `cairn check` could refuse an ID that
+  `cairn.lock` shows once meant something else.
 - **CI.** Nothing in the design depends on it. Review state is plain data, so a CI step or a code-host bot can be added
   later without redesign.
 - **Import from a QMS or another requirements tool.** Cairn reads requirements as Markdown; an importer writes them

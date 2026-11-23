@@ -14,7 +14,8 @@ From an idea to a requirement that is built, tested and explained. What makes a 
    ```
 
    If it narrows a broader requirement, add `refines: [[REQ-...]]` directly under the heading. Never reuse an ID; a
-   withdrawn requirement keeps its heading with "Withdrawn." and a note.
+   withdrawn requirement keeps its heading, ID and statement, with a `withdrawn:` field
+   ([[guide/requirements#withdrawing]]).
 3. **Explain it.** Add its ID to the `explains:` line of the design section that says how the code meets it, or write
    that section ([[guide/links#docs]]).
 4. **Implement it.** Link it from the docstring of the code that implements it.

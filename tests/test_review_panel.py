@@ -154,3 +154,29 @@ def test_a_links_page_lists_the_other_links_of_its_cause_so_they_can_be_opened(
         "REQ-ACC-001",
         "implements",
     )
+
+
+def test_the_panel_shows_a_withdrawal_and_accepts_it_by_the_requirement_alone(
+    client: LspClient, repository: Path
+) -> None:
+    """A withdrawal shows in the panel with its reason and the links it forgets, and is accepted by its ID alone.
+
+    Tests [[REQ-EDT-003]] and [[REQ-LST-003]].
+    """
+    client.request("cairn/accept", LINK)
+    withdrawn = SPEC.replace("{#REQ-ACC-001}\n", "{#REQ-ACC-001}\nwithdrawn: merged into another rule\n")
+    write_files(repository, {"docs/spec/accuracy.md": withdrawn})
+    client.notify("textDocument/didSave", {"textDocument": {"uri": (repository / "docs/spec/accuracy.md").as_uri()}})
+
+    (item,) = client.request("cairn/reviewItems", {})
+    page = client.request("cairn/linkDetail", {"first": "REQ-ACC-001", "second": "", "relation": ""})
+    answer = client.request("cairn/accept", {"first": "REQ-ACC-001", "second": "", "relation": ""})
+
+    assert (item["kind"], item["cause"], item["reason"]) == ("withdrawn", "REQ-ACC-001", "merged into another rule")
+    assert item["withdrawnLinks"] == [
+        {"downstream": "src/acc.py::within", "upstream": "REQ-ACC-001", "relation": "implements"}
+    ]
+    assert [end["id"] for end in page["ends"]] == ["REQ-ACC-001"]
+    assert answer == {"message": "Accepted REQ-ACC-001 withdrawn."}
+    assert client.request("cairn/reviewItems", {}) == []
+    assert "REQ-ACC-001" in read_lock(repository).withdrawn

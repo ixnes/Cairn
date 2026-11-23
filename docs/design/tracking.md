@@ -94,6 +94,16 @@ cleared_at_fingerprint = "c07d…"     # see Open: stale clearances
 
 Principles are recorded the same way, as entries with one fingerprint and no link ([[REQ-LCK-004]]).
 
+An accepted withdrawal ([[#withdrawn]]) is a `[[withdrawn]]` entry after the links, sorted by requirement:
+
+```toml
+[[withdrawn]]
+requirement = "REQ-USE-005"
+reason = "It is a writing rule, not behavior that a test or verification step could check; it is now a style rule."
+reviewed_by = "Erik Lampe <…>"
+reviewed_at = "2026-11-23"
+```
+
 ### Snapshots {#snapshots}
 explains: [[REQ-LCK-003]], [[REQ-CLR-005]]
 
@@ -125,19 +135,37 @@ one hop: a suspect link does not make others suspect, so a change upstream does 
 ### Link-set events {#link-set}
 explains: [[REQ-LST-001]], [[REQ-LST-002]]
 
-Links are not part of any fingerprint ([[#why]]). The tracked links in the repository are compared with the entries in the lock file, the same way
-`cairn diff` compares two graphs ([[design/diff#compared]]). Each difference is an event to clear and review:
-**added**, **removed**, **relation changed**, or **moved** (removed and added with the same upstream and relation).
-A removed `tests` link matters most: it is evidence disappearing.
+Links are not part of any fingerprint ([[#why]]). The tracked links in the repository are compared with the entries in
+the lock file, the same way `cairn diff` compares two graphs ([[design/diff#compared]]). Each difference is an event to
+clear and review: **added**, **removed**, **relation changed**, or **moved** (removed and added with the same upstream
+and relation). A removed `tests` link matters most: it is evidence disappearing.
 
 ### Clearance and review {#clearance}
-explains: [[REQ-CLR-001]], [[REQ-CLR-002]], [[REQ-CLR-003]], [[REQ-CLR-004]], [[REQ-CLR-006]]
+explains: [[REQ-CLR-001]], [[REQ-CLR-002]], [[REQ-CLR-003]], [[REQ-CLR-004]], [[REQ-CLR-006]], [[REQ-CLR-008]],
+[[REQ-CLR-009]]
 
 `cairn clear <link> --kind <kind> --reason "<reason>"` records a clearance with the cause and the clearer's git
 identity. Cairn rejects an empty or one-word reason; it does not judge the substance. `cairn review` then shows pending
 clearances **grouped by cause**, so one requirement change that touches eight links shows its diff once, and records
 `accept` or `reject` with the reviewer's git identity. Identity is honest, not tamper-proof: enough for a development
 aid next to real code review ([[approach#not-quality-records]]).
+
+**Clearing and reviewing are two acts by two parties.** Whoever caused a change clears what it disturbed, because they
+have the context: usually the coding agent, sometimes a person who edited by hand. A person reviews each clearance,
+because they have the judgment. So a clearance records two things: the **person responsible** (the git identity of the
+checkout it was made in) and, when someone else did it, the **actor** (`cairn clear --by`, or `CAIRN_ACTOR`), shown as
+"cleared by Claude Code for Erik Lampe" ([[REQ-CLR-008]]). Neither hides the other: the agent cannot pass its work off
+as the person's, and responsibility does not vanish into "an agent did it". `AGENTS.md` asks agents to clear what their
+changes disturb, under their own name, before saying a task is done, and never to review. The MCP server (slice 3) will
+record the actor from the client's own name, so an agent will not choose it.
+
+**Clearing a whole cause.** One change to a requirement can make many links suspect; `cairn clear --cause` clears all
+of them that need it with one kind and reason ([[REQ-CLR-009]]), and a link that differs can be cleared on its own
+first. **`intended`** is the kind for a link removed, moved or changed on purpose; a suspect link is `updated`,
+`no-impact` or `deferred`.
+
+A person who clears their own edit may also review it, which is not two parties. This is allowed and, for now, not
+marked; showing "cleared and reviewed by the same person", and a setting to forbid it in teams, are deferred.
 
 The cause of a link-set event is the link's upstream end: for an added `implements` link, the requirement. So when many
 links are added at once, review is grouped by requirement, and each group shows the requirement with the code, tests
@@ -147,6 +175,28 @@ and docs newly linked to it.
 any other. Grouped by requirement, that is a structured review of the whole repository, which the owner chose over
 recording the current state unreviewed. A baseline command can be added later for a repository too large to review
 this way.
+
+### Withdrawn requirements {#withdrawn}
+explains: [[REQ-LST-003]], [[REQ-LST-004]], [[REQ-LNK-020]]
+
+A withdrawn requirement ([[REQ-FMT-013]]) stays in the graph, so links to it resolve, but `assess` leaves every link
+to or from it out of the links it compares with the lock file. Nothing about it is added, suspect, warned or moved.
+The lock entries of its links, which would otherwise be removed events, are folded into one **withdrawn** item per
+requirement whose withdrawal `cairn.lock` does not record yet. Its cause is the requirement; it has no link of its own.
+
+A withdrawal is reviewed directly, like an added link: it is the owner's decision already, recorded as an intent
+change, so a clearance would add nothing. Accepting it deletes the folded entries and writes a `[[withdrawn]]` entry
+([[#lock-file]]); from then on the requirement has no items. A link written to it later is ignored too, and `cairn
+check` warns about it, as about every tracked link left to a withdrawn requirement, at each place it is written, so
+the links a withdrawal leaves behind are found and removed. References are not warned about: a change page that
+mentions the requirement is history.
+
+On the command line a withdrawal is named by the requirement alone (`cairn accept REQ-USE-005`); in the panel it
+is an item whose question is whether the withdrawal is right, listing the links it forgets.
+
+Rejected: reporting each reviewed link as a removed event, which is what happened before the field existed. Five
+withdrawn requirements gave the owner the same question several times over, and none of the answers said anything
+the withdrawal had not.
 
 ### As built {#as-built}
 
@@ -235,6 +285,6 @@ All four were answered by the owner in the walkthrough.
 ## Testing {#testing}
 
 `tests/test_tracking.py` builds a scratch repository, accepts its links, edits files and checks what waits: one claim
-per rule, state and event. `tests/test_fingerprints.py`, `tests/test_lock.py` and `tests/test_rules.py` pin down the
+per rule, state and event, withdrawals included. `tests/test_fingerprints.py`, `tests/test_lock.py` and `tests/test_rules.py` pin down the
 parts; `tests/test_tracking_cli.py` runs the commands end to end. The design was also tried by hand in a scratch
 repository before the tests were written ([[changes/slice-2]], decision 7).

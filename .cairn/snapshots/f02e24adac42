@@ -1,0 +1,10 @@
+def test_cairn_passes_its_own_check(capsys: pytest.CaptureFixture[str]) -> None:
+    """Cairn's own spec, docs, code and tests are linked and pass `cairn check` with no errors.
+
+    Tests [[REQ-USE-004]].
+    """
+    exit_code = main(["--root", str(REPOSITORY_ROOT), "check"])
+
+    output = capsys.readouterr().out
+    assert exit_code == EXIT_OK, output
+    assert "0 errors" in output

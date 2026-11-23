@@ -10,7 +10,7 @@ Commands:
     cairn impact <id>       List the links a change to a node would make suspect or warned.
     cairn clear <a> <b>     Clear a suspect link or a link-set event, with a kind and a reason.
     cairn review            Show what is ready for review, grouped by cause, with each change.
-    cairn accept <a> <b>    Accept a link that is ready for review (or every one under `--cause`).
+    cairn accept <a> <b>    Accept a link that is ready for review (or a withdrawal, or all under `--cause`).
     cairn reject <a> <b>    Reject a link's clearance, with a note.
 
 Implements the `cairn show` command of [[plan#slice-1]] and the `cairn lsp` command of [[plan#slice-1b]].
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import difflib
+import os
 import sys
 from datetime import date
 from pathlib import Path
@@ -36,6 +37,7 @@ from cairn.repository import RepositoryError, list_files, read_files
 from cairn.show import describe
 from cairn.tracking import (
     CLEARANCE_KINDS,
+    ItemKind,
     ItemState,
     ReviewItem,
     TrackingError,
@@ -43,9 +45,14 @@ from cairn.tracking import (
     assess,
     clear,
     find_item,
+    find_withdrawal,
     git_identity,
+    items_to_clear,
     reject,
 )
+
+# The environment variable a coding agent sets so its clearances say it did them ([[REQ-CLR-008]]).
+ACTOR_VARIABLE = "CAIRN_ACTOR"
 
 TRACKING_COMMANDS = ("status", "explain", "impact", "clear", "review", "accept", "reject")
 
@@ -110,15 +117,23 @@ def _add_tracking_commands(commands: argparse._SubParsersAction[argparse.Argumen
     _add_link_arguments(explain)
     impact = commands.add_parser("impact", help="list the links a change to a node would make suspect or warned")
     impact.add_argument("id", help="the node's ID")
-    clear = commands.add_parser("clear", help="clear a suspect link or a link-set event")
-    _add_link_arguments(clear)
+    clear = commands.add_parser("clear", help="clear a suspect link or a link-set event, or every one under a cause")
+    clear.add_argument("first", nargs="?", help="one end of the link")
+    clear.add_argument("second", nargs="?", help="the other end")
+    clear.add_argument("--relation", help="the relation, when two links join the same nodes")
+    clear.add_argument("--cause", help="clear every link under this cause that needs a clearance")
     clear.add_argument("--kind", required=True, choices=CLEARANCE_KINDS, help="what was done about it")
     clear.add_argument("--reason", required=True, help="why the link holds, or what was changed")
+    clear.add_argument(
+        "--by",
+        default=os.environ.get(ACTOR_VARIABLE, ""),
+        help=f"who did the clearing, when not you, such as a coding agent (default: ${ACTOR_VARIABLE})",
+    )
     review = commands.add_parser("review", help="show what is ready for review, grouped by cause")
     review.add_argument("--cause", help="only the links under this cause")
     accept = commands.add_parser("accept", help="accept a link that is ready for review")
     accept.add_argument("first", nargs="?", help="one end of the link")
-    accept.add_argument("second", nargs="?", help="the other end")
+    accept.add_argument("second", nargs="?", help="the other end; leave it out to accept a withdrawal")
     accept.add_argument("--relation", help="the relation, when two links join the same nodes")
     accept.add_argument("--cause", help="accept every link under this cause that is ready for review")
     accept.add_argument("--note", default="", help="a note to keep with the review")
@@ -197,18 +212,25 @@ def _tracking(options: argparse.Namespace, config: Config, graph: Graph) -> int:
         elif options.command == "review":
             print(format_review(root, graph, items, options.cause))
         elif options.command == "clear":
-            item = find_item(items, options.first, options.second, options.relation)
-            clear(root, graph, item, options.kind, options.reason, git_identity(root), today)
+            chosen = _items_to_clear(options, items)
+            who = git_identity(root)
+            for item in chosen:
+                clear(root, graph, item, options.kind, options.reason, who, today, options.by)
             write_lock(root, lock)
-            print(f"Cleared {item.describe()} as {options.kind}; it is ready for review.")
+            for item in chosen:
+                print(f"Cleared {item.describe()} as {options.kind}.")
         elif options.command == "accept":
             chosen = _items_to_accept(options, items)
             who = git_identity(root)
             for item in chosen:
                 accept(root, graph, lock, config.rules, item, who, today, options.note)
             write_lock(root, lock)
-            plural = "" if len(chosen) == 1 else "s"
-            print(f"Accepted {len(chosen)} link{plural}.")
+            for item in chosen:
+                if item.kind is ItemKind.WITHDRAWN:
+                    print(f"Accepted the withdrawal of {item.cause}; cairn now ignores links to it.")
+            links = [item for item in chosen if item.kind is not ItemKind.WITHDRAWN]
+            if links:
+                print(f"Accepted {len(links)} link{'' if len(links) == 1 else 's'}.")
         elif options.command == "reject":
             item = find_item(items, options.first, options.second, options.relation)
             reject(item, git_identity(root), today, options.note)
@@ -220,15 +242,29 @@ def _tracking(options: argparse.Namespace, config: Config, graph: Graph) -> int:
     return EXIT_OK
 
 
+def _items_to_clear(options: argparse.Namespace, items: list[ReviewItem]) -> list[ReviewItem]:
+    """Return the items `cairn clear` names: one link by its ends, or every one under a cause that needs clearing."""
+    if options.cause is not None:
+        return items_to_clear(items, options.cause)
+    if options.first is None or options.second is None:
+        raise TrackingError("name a link's two ends, or a cause with --cause")
+    return [find_item(items, options.first, options.second, options.relation)]
+
+
 def _items_to_accept(options: argparse.Namespace, items: list[ReviewItem]) -> list[ReviewItem]:
-    """Return the items `cairn accept` names: one link by its ends, or every ready item under a cause."""
+    """Return the items `cairn accept` names.
+
+    That is one link by its ends, one withdrawn requirement by its ID alone, or every ready item under a cause.
+    """
     if options.cause is not None:
         chosen = [item for item in items if item.cause == options.cause and item.state is ItemState.READY]
         if not chosen:
             raise TrackingError(f"nothing under {options.cause!r} is ready for review")
         return chosen
+    if options.first is not None and options.second is None:
+        return [find_withdrawal(items, options.first)]
     if options.first is None or options.second is None:
-        raise TrackingError("name a link's two ends, or a cause with --cause")
+        raise TrackingError("name a link's two ends, a withdrawn requirement, or a cause with --cause")
     return [find_item(items, options.first, options.second, options.relation)]
 
 

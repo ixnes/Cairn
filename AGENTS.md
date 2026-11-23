@@ -43,6 +43,11 @@ How to use cairn is in `docs/guide/`, and recipes for common tasks in `docs/how-
 6. **Keep the change page current.** Each slice or branch has one page in `docs/changes/` with: Summary, Intent changes,
    Decisions, Changes, Verification, Open questions. Entries are never deleted; a reversal is added beside the entry,
    with the reason.
+7. **Clear what your changes disturb, under your own name.** Before you say a task is done, run `uv run cairn status`
+   and clear every link your changes made suspect or removed, with a reason that says what you checked or changed
+   (`cairn clear`, or `--cause` for all of one cause). Set `CAIRN_ACTOR` to your name, or pass `--by`, so the clearance
+   says an agent made it for the person whose checkout it is. Never accept or reject: review is the owner's
+   ([[design/tracking#clearance]]).
 
 ## Conventions
 
@@ -51,13 +56,14 @@ How to use cairn is in `docs/guide/`, and recipes for common tasks in `docs/how-
 
 - Code links to the requirements it implements in its docstrings, anchored as specifically as possible: on the
   function, method or class that decides the behavior, not on the module. Linking one requirement from several
-  anchors is fine; a module-level link is for a requirement the whole module implements ([[guide/links#code]]). A test's docstring starts with its claim, in a
-  paragraph of its own, then links the requirements it tests ([[testing#claims]]).
+  anchors is fine; a module-level link is for a requirement the whole module implements ([[guide/links#code]]).
+- A test's docstring starts with its claim, in a paragraph of its own, then links the requirements it tests
+  ([[testing#claims]]).
 - Each module's docstring ends with a `Design:` line linking the design page or section that explains it.
 - Public modules, classes and functions have Google-style docstrings that say what they do, their arguments, what they
   raise and any side effect.
-- Use the plain vocabulary of [[REQ-USE-005]]: *review*, not *approval*; *link graph*, not *traceability*; `tests`, not
-  *verifies*.
+- Use the plain vocabulary of [[style#vocabulary]]: *review*, not *approval*; *link graph*, not *traceability*;
+  `tests`, not *verifies*.
 - Run `uv run cairn check` before committing; it must report no errors. Run `uv run cairn show <id>` to see a node and
   its links.
 - Before committing, also run `uv run ruff format`, `uv run ruff check`, `uv run mypy` and `uv run pytest`.

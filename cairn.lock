@@ -1,0 +1,64 @@
+# Written by cairn: the reviewed state of every tracked link. Do not edit by hand.
+
+[[link]]
+downstream = "REQ-SRC-002"
+upstream = "REQ-SRC-001"
+relation = "refines"
+upstream_fingerprint = "f52989400dca"
+reviewed_by = "Erik Lampe <lampe.erik@gmail.com>"
+reviewed_at = "2026-11-23"
+
+[[link]]
+downstream = "REQ-SRC-007"
+upstream = "REQ-SRC-001"
+relation = "refines"
+upstream_fingerprint = "f52989400dca"
+reviewed_by = "Erik Lampe <lampe.erik@gmail.com>"
+reviewed_at = "2026-11-23"
+
+[[link]]
+downstream = "REQ-SRC-008"
+upstream = "REQ-SRC-001"
+relation = "refines"
+upstream_fingerprint = "f52989400dca"
+reviewed_by = "Erik Lampe <lampe.erik@gmail.com>"
+reviewed_at = "2026-11-23"
+
+[[link]]
+downstream = "REQ-SRC-010"
+upstream = "REQ-SRC-001"
+relation = "refines"
+upstream_fingerprint = "f52989400dca"
+reviewed_by = "Erik Lampe <lampe.erik@gmail.com>"
+reviewed_at = "2026-11-23"
+
+[[link]]
+downstream = "plan#slices"
+upstream = "REQ-USE-004"
+relation = "explains"
+upstream_fingerprint = "a6030e7116f2"
+reviewed_by = "Erik Lampe <lampe.erik@gmail.com>"
+reviewed_at = "2026-11-23"
+[link.clearance]
+kind = "intended"
+reason = "REQ-USE-004 was withdrawn at the owner's request: it is a development practice, not something cairn does for users. The self-check test is now marked Internal and plan#slices no longer explains it, so both links were removed on purpose."
+cause = "REQ-USE-004"
+cause_fingerprint = "9fc28aac8f49"
+cleared_by = "Erik Lampe <lampe.erik@gmail.com>"
+cleared_at = "2026-11-23"
+
+[[link]]
+downstream = "tests/test_cli.py::test_cairn_passes_its_own_check"
+upstream = "REQ-USE-004"
+relation = "tests"
+upstream_fingerprint = "a6030e7116f2"
+downstream_fingerprint = "f02e24adac42"
+reviewed_by = "Erik Lampe <lampe.erik@gmail.com>"
+reviewed_at = "2026-11-23"
+[link.clearance]
+kind = "intended"
+reason = "REQ-USE-004 was withdrawn at the owner's request: it is a development practice, not something cairn does for users. The self-check test is now marked Internal and plan#slices no longer explains it, so both links were removed on purpose."
+cause = "REQ-USE-004"
+cause_fingerprint = "9fc28aac8f49"
+cleared_by = "Erik Lampe <lampe.erik@gmail.com>"
+cleared_at = "2026-11-23"

@@ -113,6 +113,7 @@ class Node:
         source_id: The source a requirement belongs to.
         fingerprint: A hash of the node's content with formatting ignored, so it changes only when the meaning may
             have ([[REQ-FP-001]], [[REQ-FP-002]], [[REQ-FP-003]]).
+        withdrawn: For a withdrawn requirement, the reason its `withdrawn:` field gives; empty otherwise.
         source_text: The node's lines as written, kept as its snapshot when a link to it is reviewed
             ([[REQ-LCK-003]]).
     """
@@ -131,6 +132,12 @@ class Node:
     source_id: str | None = None
     fingerprint: str = ""
     source_text: str = ""
+    withdrawn: str = ""
+
+    @property
+    def is_withdrawn(self) -> bool:
+        """Whether this is a requirement that has been withdrawn ([[REQ-FMT-013]])."""
+        return self.withdrawn != ""
 
 
 @dataclass(frozen=True)

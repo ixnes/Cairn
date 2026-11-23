@@ -182,12 +182,13 @@ This is the least tried part of the approach. It was worked out in conversation,
 test it on, and aims to be light and to constrain nothing. Expect it to change once it is used in earnest.
 
 ## Plain vocabulary {#vocabulary}
-explains: [[REQ-USE-005]]
 
 Cairn is meant to be usable in regulated settings, such as medical device software, as a development aid whose outputs
 are not quality records ([[#not-quality-records]]). So, where it is reasonable, it avoids regulated terms: *review*
 rather than *approval*, *link graph* rather than *traceability*, and the relation `tests` rather than `verifies`.
-*Requirement* stays, because renaming it would confuse more than it helps.
+*Requirement* stays, because renaming it would confuse more than it helps. The words themselves are a writing rule in
+[[style#vocabulary]]; they were a requirement ([[REQ-USE-005]]) until it was withdrawn, because no test or
+verification step could check them in a meaningful way.
 
 Requirements were first called *items* (`REQ-ITM`). The owner found that unintuitive, so they are requirements
 everywhere, and the area is `REQ-FMT`.

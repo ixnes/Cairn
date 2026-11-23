@@ -18,11 +18,13 @@ from enum import StrEnum
 from pathlib import Path
 
 from cairn.graph import Graph, Link
-from cairn.lock import Clearance, Lock, LockEntry, LockKey, read_snapshot, write_snapshot
+from cairn.lock import Clearance, Lock, LockEntry, LockKey, Withdrawal, read_snapshot, write_snapshot
 from cairn.model import NodeKind, Relation
 from cairn.rules import End, Level, Rule, level_for, upstream_is_origin
 
-CLEARANCE_KINDS = ("updated", "no-impact", "deferred")
+CLEARANCE_KINDS = ("updated", "no-impact", "deferred", "intended")
+# `intended` says a link was removed, moved or changed on purpose; a suspect link was not changed on purpose.
+LINK_SET_ONLY_KINDS = ("intended",)
 DOC_KINDS = (NodeKind.PAGE, NodeKind.SECTION)
 
 
@@ -39,6 +41,7 @@ class ItemKind(StrEnum):
     REMOVED = "removed"
     RELATION_CHANGED = "relation changed"
     MOVED = "moved"
+    WITHDRAWN = "withdrawn"
 
 
 class ItemState(StrEnum):
@@ -102,6 +105,11 @@ class ReviewItem:
         entry: The link's entry in the lock file, or None for an added link. For a relation changed or moved event, it
             is the old link's entry, which carries the event's clearance.
         changes: For a suspect or warned link, the watched ends that changed.
+        withdrawn_links: For a withdrawn requirement, the links to it that had been reviewed; accepting the
+            withdrawal forgets them ([[REQ-LST-003]]).
+        reason: For a withdrawn requirement, the reason its `withdrawn:` field gives.
+
+    A withdrawn item is about a requirement, not a link: its cause is the requirement, and it has no link or entry.
     """
 
     kind: ItemKind
@@ -110,6 +118,8 @@ class ReviewItem:
     link: TrackedLink | None
     entry: LockEntry | None
     changes: tuple[Change, ...] = ()
+    withdrawn_links: tuple[LockEntry, ...] = ()
+    reason: str = ""
 
     @property
     def clearance(self) -> Clearance | None:
@@ -124,7 +134,9 @@ class ReviewItem:
         return _ends_of(self)[2]
 
     def describe(self) -> str:
-        """Return the link the item is about, as `downstream relation upstream`."""
+        """Return the link the item is about, as `downstream relation upstream`, or `REQ-X withdrawn`."""
+        if self.kind is ItemKind.WITHDRAWN:
+            return f"{self.cause} withdrawn"
         if self.link is not None:
             return str(self.link)
         assert self.entry is not None
@@ -162,7 +174,13 @@ def assess(graph: Graph, lock: Lock, rules: tuple[Rule, ...]) -> list[ReviewItem
     These are what `status` returns ([[REQ-QRY-012]]): suspect and warned links, link-set events ([[REQ-LST-001]]) and
     clearances that wait for review.
     """
-    current = {tracked(graph, link).key: tracked(graph, link) for link in graph.links}
+    withdrawn = {node.id: node.withdrawn for node in graph.nodes.values() if node.is_withdrawn}
+    current: dict[LockKey, TrackedLink] = {}
+    for graph_link in graph.links:
+        named = tracked(graph, graph_link)
+        # Links to or from a withdrawn requirement are not tracked for review ([[REQ-LST-004]]).
+        if named.upstream not in withdrawn and named.downstream not in withdrawn:
+            current[named.key] = named
     items: list[ReviewItem] = []
     added: list[TrackedLink] = []
     for key, link in sorted(current.items()):
@@ -175,14 +193,19 @@ def assess(graph: Graph, lock: Lock, rules: tuple[Rule, ...]) -> list[ReviewItem
             items.append(item)
 
     removed = [entry for key, entry in sorted(lock.entries.items()) if key not in current]
+    withdrawals, removed = _withdrawals(withdrawn, lock, removed)
+    items.extend(withdrawals)
     items.extend(_link_set_events(graph, added, removed))
     return items
 
 
-def clear(root: Path, graph: Graph, item: ReviewItem, kind: str, reason: str, who: str, today: str) -> None:
+def clear(
+    root: Path, graph: Graph, item: ReviewItem, kind: str, reason: str, who: str, today: str, actor: str = ""
+) -> None:
     """Clear a suspect link or a link-set event.
 
-    Records the kind, the reason, the cause and who cleared it ([[REQ-CLR-001]]), and the version of the cause it was
+    Records the kind, the reason, the cause, the person responsible and, if someone else did it, the actor
+    ([[REQ-CLR-001]], [[REQ-CLR-008]]), and the version of the cause it was
     cleared against, so a later change to the cause makes the clearance stale ([[REQ-CLR-007]]). An empty or one-word
     reason is refused ([[REQ-CLR-002]]).
 
@@ -191,10 +214,12 @@ def clear(root: Path, graph: Graph, item: ReviewItem, kind: str, reason: str, wh
     Raises:
         TrackingError: The item does not take a clearance, the kind is unknown, or the reason is too short.
     """
-    if item.kind in (ItemKind.ADDED, ItemKind.WARNED):
+    if item.kind in (ItemKind.ADDED, ItemKind.WARNED, ItemKind.WITHDRAWN):
         raise TrackingError(f"{item.describe()} is {item.kind.value}: review it directly, it needs no clearance")
     if kind not in CLEARANCE_KINDS:
         raise TrackingError(f"unknown clearance kind {kind!r}; use one of: {', '.join(CLEARANCE_KINDS)}")
+    if kind in LINK_SET_ONLY_KINDS and item.kind is ItemKind.SUSPECT:
+        raise TrackingError(f"{kind!r} is for a removed, moved or changed link; a suspect link is updated or no-impact")
     if len(reason.split()) < 2:
         raise TrackingError("a reason must say why in more than one word")
     assert item.entry is not None
@@ -210,6 +235,7 @@ def clear(root: Path, graph: Graph, item: ReviewItem, kind: str, reason: str, wh
         cause_fingerprint=cause_fingerprint,
         cleared_by=who,
         cleared_at=today,
+        actor=actor,
     )
     item.entry.rejection = ""
 
@@ -237,6 +263,9 @@ def accept(
     if item.state is not ItemState.READY:
         raise TrackingError(f"{item.describe()} is not ready for review: it is {item.state.value}")
 
+    if item.kind is ItemKind.WITHDRAWN:
+        _accept_withdrawal(lock, item, who, today)
+        return
     if item.entry is not None and (item.link is None or item.entry.key != item.link.key):
         del lock.entries[item.entry.key]
     if item.link is None:
@@ -313,6 +342,22 @@ def impact(graph: Graph, rules: tuple[Rule, ...], node_id: str) -> list[tuple[Tr
     return sorted(affected, key=lambda pair: (pair[1].value, str(pair[0])))
 
 
+def items_to_clear(items: list[ReviewItem], cause: str) -> list[ReviewItem]:
+    """Return the items under a cause that need a clearance, or whose clearance is stale.
+
+    Implements [[REQ-CLR-009]].
+
+    Raises:
+        TrackingError: Nothing under the cause needs a clearance.
+    """
+    chosen = [
+        item for item in items if item.cause == cause and item.state in (ItemState.NEEDS_CLEARANCE, ItemState.STALE)
+    ]
+    if not chosen:
+        raise TrackingError(f"nothing under {cause!r} needs a clearance")
+    return chosen
+
+
 def find_item(items: list[ReviewItem], first: str, second: str, relation: str | None = None) -> ReviewItem:
     """Return the item for the link between two nodes, given in either order.
 
@@ -321,6 +366,8 @@ def find_item(items: list[ReviewItem], first: str, second: str, relation: str | 
     """
     matches = []
     for item in items:
+        if item.kind is ItemKind.WITHDRAWN:
+            continue
         ends = _ends_of(item)
         if {first, second} != {ends[0], ends[1]}:
             continue
@@ -333,6 +380,18 @@ def find_item(items: list[ReviewItem], first: str, second: str, relation: str | 
         relations = ", ".join(_ends_of(item)[2].value for item in matches)
         raise TrackingError(f"more than one link between them ({relations}); name the relation")
     return matches[0]
+
+
+def find_withdrawal(items: list[ReviewItem], requirement: str) -> ReviewItem:
+    """Return the withdrawn item for a requirement ([[REQ-LST-003]]).
+
+    Raises:
+        TrackingError: The requirement's withdrawal does not wait for review.
+    """
+    for item in items:
+        if item.kind is ItemKind.WITHDRAWN and item.cause == requirement:
+            return item
+    raise TrackingError(f"no withdrawal of {requirement!r} waits for review")
 
 
 def git_identity(root: Path) -> str:
@@ -374,6 +433,43 @@ def _changed_item(graph: Graph, rules: tuple[Rule, ...], link: TrackedLink, entr
     cause = suspect[0].node_id
     state = _clearance_state(graph, entry, cause)
     return ReviewItem(ItemKind.SUSPECT, state, cause, link, entry, tuple(changes))
+
+
+def _withdrawals(
+    withdrawn: dict[str, str], lock: Lock, removed: list[LockEntry]
+) -> tuple[list[ReviewItem], list[LockEntry]]:
+    """Return one withdrawn item for each withdrawal not yet accepted, and the removed links left over.
+
+    The reviewed links to a newly withdrawn requirement are folded into its item instead of being reported one by one
+    ([[REQ-LST-003]]).
+    """
+    items = []
+    folded: set[LockKey] = set()
+    for requirement in sorted(withdrawn):
+        if requirement in lock.withdrawn:
+            continue
+        links = tuple(entry for entry in removed if requirement in (entry.upstream, entry.downstream))
+        folded.update(entry.key for entry in links)
+        items.append(
+            ReviewItem(
+                ItemKind.WITHDRAWN,
+                ItemState.READY,
+                requirement,
+                None,
+                None,
+                withdrawn_links=links,
+                reason=withdrawn[requirement],
+            )
+        )
+    left_over = [entry for entry in removed if entry.key not in folded]
+    return items, left_over
+
+
+def _accept_withdrawal(lock: Lock, item: ReviewItem, who: str, today: str) -> None:
+    """Record a withdrawal as reviewed and forget the reviewed links to the requirement ([[REQ-LST-003]])."""
+    for entry in item.withdrawn_links:
+        lock.entries.pop(entry.key, None)
+    lock.withdrawn[item.cause] = Withdrawal(item.cause, item.reason, who, today)
 
 
 def _link_set_events(graph: Graph, added: list[TrackedLink], removed: list[LockEntry]) -> list[ReviewItem]:

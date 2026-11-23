@@ -354,3 +354,22 @@ def test_an_internal_test_needs_no_requirement() -> None:
     files["tests/test_more.py"] = 'def test_helper():\n    """It works.\n\n    Internal: a helper.\n    """\n'
 
     assert messages(graph_of(files)) == []
+
+
+def test_a_tracked_link_to_a_withdrawn_requirement_is_a_warning_where_it_is_written() -> None:
+    """Every tracked link left to a withdrawn requirement is a warning at the place it is written.
+
+    Tests [[REQ-LNK-020]].
+    """
+    files = build()
+    files["docs/spec/accuracy.md"] = SPEC.replace(
+        "### Tolerance rule {#REQ-ACC-001}\n",
+        "### Tolerance rule {#REQ-ACC-001}\nwithdrawn: merged into the boundary rule\n",
+    )
+
+    ending = "the withdrawn requirement REQ-ACC-001; remove the link"
+    assert messages(graph_of(files)) == [
+        f"docs/spec/accuracy.md:9: warning: REQ-ACC-002 refines {ending}",
+        f"docs/design.md:4: warning: design#tolerances explains {ending}",
+        f"src/accuracy.py:8: warning: src/accuracy.py::within_tolerance implements {ending}",
+    ]

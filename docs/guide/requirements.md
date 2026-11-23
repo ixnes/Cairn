@@ -15,6 +15,13 @@ A requirement is one layer of intent ([[approach#tests]]):
 Most of the rules below come down to keeping a requirement between the other two: narrow enough to test, broad enough
 that it is worth reviewing on its own.
 
+## Something a test can verify {#verifiable}
+
+A requirement must be verifiable: by an automated test, or by a step a tester can carry out and an auditor can review,
+the way a design verification protocol would check it. If the only check you can think of is a scan for words or a
+reviewer's taste, it is not a requirement: a writing rule belongs in [[style]], and intent no test can show is a
+principle ([[approach#principles]]). [[REQ-USE-005]], a rule about vocabulary, was withdrawn for this reason.
+
 ## One behavior you could review on its own {#one-behavior}
 
 The test: could a reviewer reasonably accept one part of it and push back on another? If so, it is two requirements.
@@ -75,9 +82,31 @@ the plan built it across two slices. Split, it reads:
 Each refinement then has two to four claims, and each slice builds whole requirements. The owner accepted this split
 on the `docs-and-tests` branch: [[REQ-EDT-008]] to [[REQ-EDT-014]] refine [[REQ-EDT-001]] ([[spec/editor]]).
 
+## Withdrawing a requirement {#withdrawing}
+
+A requirement that no longer belongs is withdrawn, not deleted. Withdrawing one is an intent change, so the owner
+decides it (`AGENTS.md`, rule 2). Add a `withdrawn:` field directly under the heading that says why, and leave the
+heading, ID and statement as they were ([[REQ-FMT-013]]):
+
+```markdown
+### Plain vocabulary {#REQ-USE-005}
+withdrawn: It is a writing rule, not behavior that a test or verification step could check; it is now a style rule.
+
+Cairn's commands, output and docs use *review* rather than *approval*, ...
+
+Note: The vocabulary is now a rule in [[style#vocabulary]].
+```
+
+Say where its intent went in the field or a note. Then remove the links to it from code, tests and design pages:
+`cairn check` warns about each one left ([[REQ-LNK-020]]). Links from change pages are references and stay.
+
+The withdrawal is reviewed once: `cairn status` shows one **withdrawn** item with the reviewed links it forgets, and
+the owner accepts it with `cairn accept REQ-...` or in the review panel ([[REQ-LST-003]]). After that cairn does not
+track links to it ([[REQ-LST-004]]).
+
 ## Wording {#wording}
 
-- Use the project's vocabulary ([[REQ-USE-005]]): *review*, *link graph*, `tests`.
+- Use the project's vocabulary ([[style#vocabulary]]): *review*, *link graph*, `tests`.
 - Write "Cairn reports...", "A link is...": plain present tense, not "shall".
 - Put reasons in the design page or a note, not in the statement: the statement is what must be true.
 - Prefer a short title that names the behavior ("Link completion") over one that names the part ("Language server").

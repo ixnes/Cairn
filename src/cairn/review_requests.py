@@ -21,12 +21,14 @@ from cairn.lock import read_lock, read_snapshot, write_lock
 from cairn.report import format_explain
 from cairn.show import kind_label
 from cairn.tracking import (
+    ItemKind,
     ItemState,
     ReviewItem,
     TrackingError,
     accept,
     assess,
     find_item,
+    find_withdrawal,
     git_identity,
     reject,
     text_changes,
@@ -64,17 +66,19 @@ def link_detail(config: Config, graph: Graph, first: str, second: str, relation:
 
     Implements the difference and reason of [[REQ-EDT-003]].
 
+    A withdrawn requirement is asked for by its ID alone, with no second end ([[REQ-LST-003]]).
+
     Raises:
         TrackingError: No link between the two nodes waits for anyone.
     """
     lock = read_lock(config.root)
     items = assess(graph, lock, config.rules)
-    item = find_item(items, first, second, relation)
+    item = find_withdrawal(items, first) if not second else find_item(items, first, second, relation)
     detail = _item_json(graph, item)
-    detail["ends"] = [
-        _end_detail(graph, "upstream", detail["upstream"]),
-        _end_detail(graph, "downstream", detail["downstream"]),
-    ]
+    ends = [_end_detail(graph, "upstream", detail["upstream"])]
+    if detail["downstream"]["id"]:
+        ends.append(_end_detail(graph, "downstream", detail["downstream"]))
+    detail["ends"] = ends
     detail["diffs"] = [
         {
             "nodeId": change.node_id,
@@ -107,7 +111,8 @@ def node_text(graph: Graph, node_id: str) -> str | None:
 def accept_link(config: Config, graph: Graph, first: str, second: str, relation: str | None, note: str) -> str:
     """Accept one link that is ready for review, and return what was done, in a sentence.
 
-    Implements the accept verdict of [[REQ-EDT-003]].
+    Implements the accept verdict of [[REQ-EDT-003]]. A withdrawn requirement is named by its ID alone, with no
+    second end ([[REQ-LST-003]]).
 
     Side effect: writes `cairn.lock` and snapshots.
 
@@ -115,7 +120,8 @@ def accept_link(config: Config, graph: Graph, first: str, second: str, relation:
         TrackingError: The link does not wait for review, or git has no identity.
     """
     lock = read_lock(config.root)
-    item = find_item(assess(graph, lock, config.rules), first, second, relation)
+    items = assess(graph, lock, config.rules)
+    item = find_withdrawal(items, first) if not second else find_item(items, first, second, relation)
     accept(config.root, graph, lock, config.rules, item, git_identity(config.root), _today(), note)
     write_lock(config.root, lock)
     return f"Accepted {item.describe()}."
@@ -141,8 +147,9 @@ def accept_cause(config: Config, graph: Graph, cause: str) -> str:
     for item in ready:
         accept(config.root, graph, lock, config.rules, item, who, _today())
     write_lock(config.root, lock)
-    plural = "" if len(ready) == 1 else "s"
-    return f"Accepted {len(ready)} link{plural} under {cause}."
+    if len(ready) == 1:
+        return f"Accepted {ready[0].describe()}."
+    return f"Accepted {len(ready)} items under {cause}."
 
 
 def reject_link(config: Config, graph: Graph, first: str, second: str, relation: str | None, note: str) -> str:
@@ -170,10 +177,16 @@ def param(params: Any, key: str) -> Any:
 
 
 def _item_json(graph: Graph, item: ReviewItem) -> dict[str, Any]:
+    """Return one item as the panel shows it.
+
+    A withdrawn item has the requirement as its upstream end, no downstream end and no relation, and carries the
+    reason and the reviewed links that accepting it forgets ([[REQ-LST-003]]).
+    """
     link = item.link
     entry = item.entry
+    withdrawn = item.kind is ItemKind.WITHDRAWN
     downstream = link.downstream if link is not None else entry.downstream if entry is not None else ""
-    upstream = link.upstream if link is not None else entry.upstream if entry is not None else ""
+    upstream = item.cause if withdrawn else link.upstream if link is not None else entry.upstream if entry else ""
     cause_node = graph.nodes.get(item.cause)
     clearance = item.clearance
     return {
@@ -184,13 +197,18 @@ def _item_json(graph: Graph, item: ReviewItem) -> dict[str, Any]:
         "description": item.describe(),
         "downstream": _end_json(graph, downstream),
         "upstream": _end_json(graph, upstream),
-        "relation": item.relation.value,
+        "relation": "" if withdrawn else item.relation.value,
+        "reason": item.reason,
+        "withdrawnLinks": [
+            {"downstream": old.downstream, "upstream": old.upstream, "relation": old.relation.value}
+            for old in item.withdrawn_links
+        ],
         "clearance": None
         if clearance is None
         else {
             "kind": clearance.kind,
             "reason": clearance.reason,
-            "clearedBy": clearance.cleared_by,
+            "clearedBy": clearance.who(),
             "fingerprint": clearance.cause_fingerprint,
         },
         "rejection": entry.rejection if entry is not None else "",

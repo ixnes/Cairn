@@ -51,13 +51,14 @@ def format_explain(item: ReviewItem) -> str:
         lines.append("  The link is not in cairn.lock yet: review it directly.")
     if item.kind is ItemKind.REMOVED:
         lines.append("  The link is in cairn.lock but no longer written anywhere.")
+    if item.kind is ItemKind.WITHDRAWN:
+        lines.extend(_withdrawal_lines(item, "  "))
+        lines.append(f"  Accept it with `cairn accept {item.cause}`; cairn then ignores links to it.")
     if item.kind in (ItemKind.RELATION_CHANGED, ItemKind.MOVED) and item.entry is not None:
         lines.append(f"  It was: {item.entry.downstream} {item.entry.relation.value} {item.entry.upstream}")
     clearance = item.clearance
     if clearance is not None:
-        lines.append(
-            f"  Cleared {clearance.kind} by {clearance.cleared_by} on {clearance.cleared_at}: {clearance.reason}"
-        )
+        lines.append(f"  Cleared {clearance.kind} by {clearance.who()} on {clearance.cleared_at}: {clearance.reason}")
         if item.state is ItemState.STALE:
             lines.append(f"  The clearance is stale: {item.cause} has changed since it was cleared.")
     if item.entry is not None and item.entry.rejection:
@@ -96,7 +97,8 @@ def format_review(root: Path, graph: Graph, items: list[ReviewItem], cause: str 
         lines.extend(_review_group(root, graph, group_cause, group))
         lines.append("")
     lines.append(
-        "Accept with `cairn accept <one end> <other end>` or `cairn accept --cause <id>`; "
+        "Accept with `cairn accept <one end> <other end>`, `cairn accept <withdrawn requirement>` "
+        "or `cairn accept --cause <id>`; "
         'reject a clearance with `cairn reject <one end> <other end> --note "..."`.'
     )
     return "\n".join(lines)
@@ -111,9 +113,11 @@ def _review_group(root: Path, graph: Graph, cause: str, group: list[ReviewItem])
     shown_diffs: set[str] = set()
     for item in group:
         lines.append(f"  {item.kind.value:<16} {item.describe()}")
+        if item.kind is ItemKind.WITHDRAWN:
+            lines.extend(_withdrawal_lines(item, "    "))
         clearance = item.clearance
         if clearance is not None:
-            lines.append(f"    cleared {clearance.kind} by {clearance.cleared_by}: {clearance.reason}")
+            lines.append(f"    cleared {clearance.kind} by {clearance.who()}: {clearance.reason}")
         if item.kind is ItemKind.ADDED and item.link is not None:
             for end_id in (item.link.downstream, item.link.upstream):
                 end = graph.nodes.get(end_id)
@@ -124,6 +128,17 @@ def _review_group(root: Path, graph: Graph, cause: str, group: list[ReviewItem])
                 continue
             shown_diffs.add(change.node_id)
             lines.extend(_diff_lines(change.node_id, change.before, change.after))
+    return lines
+
+
+def _withdrawal_lines(item: ReviewItem, indent: str) -> list[str]:
+    """Return why a requirement was withdrawn and the reviewed links that accepting it forgets ([[REQ-LST-003]])."""
+    lines = [f"{indent}Reason: {item.reason}"]
+    if item.withdrawn_links:
+        lines.append(f"{indent}Accepting it forgets these reviewed links:")
+        lines.extend(
+            f"{indent}  {entry.downstream} {entry.relation.value} {entry.upstream}" for entry in item.withdrawn_links
+        )
     return lines
 
 

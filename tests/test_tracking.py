@@ -18,6 +18,7 @@ from cairn.tracking import (
     assess,
     clear,
     find_item,
+    find_withdrawal,
     reject,
     text_changes,
 )
@@ -418,3 +419,139 @@ def test_status_lists_what_waits_by_state_then_by_cause(tmp_path: Path) -> None:
 
     assert lines[0] == "4 links wait for someone, under 2 causes (1 added, 3 suspect)."
     assert lines.index("Needs clearance (3):") < lines.index("Ready for review (1):")
+
+
+def test_a_clearance_records_the_actor_and_shows_who_did_it_for_whom(tmp_path: Path) -> None:
+    """A clearance made by an agent records the agent as the actor, and review shows it as done for the person.
+
+    Tests [[REQ-CLR-008]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(with_spec("larger", "smaller"), lock)
+    item = find_item(items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+
+    clear(tmp_path, graph, item, "updated", "the code now applies the smaller tolerance", WHO, TODAY, "Claude Code")
+
+    assert item.clearance is not None
+    assert item.clearance.actor == "Claude Code"
+    text = format_review(tmp_path, graph, assess(graph, lock, DEFAULT_RULES))
+    assert f"cleared updated by Claude Code for {WHO}" in text
+
+
+def test_intended_is_for_a_removed_link_not_a_suspect_one(tmp_path: Path) -> None:
+    """A link removed on purpose can be cleared as intended; a suspect link cannot, since nothing was meant by it.
+
+    Tests [[REQ-CLR-001]].
+    """
+    lock = reviewed(tmp_path)
+    graph, suspect_items = items_after(with_spec("larger", "smaller"), lock)
+    suspect = find_item(suspect_items, "REQ-ACC-001", "src/accuracy.py::within_tolerance")
+    files = build()
+    files["src/accuracy.py"] = CODE.replace(" against [[REQ-ACC-001]]", "")
+    removed_graph, (removed,) = items_after(files, lock)
+
+    with pytest.raises(TrackingError, match="a suspect link is updated or no-impact"):
+        clear(tmp_path, graph, suspect, "intended", "the wording changed on purpose", WHO, TODAY)
+    clear(tmp_path, removed_graph, removed, "intended", "the function no longer implements the rule", WHO, TODAY)
+
+    assert removed.clearance is not None
+    assert removed.clearance.kind == "intended"
+
+
+def withdrawn_tolerance_rule() -> dict[str, str]:
+    """Return `build()` with REQ-ACC-001 withdrawn, and every link to it still written."""
+    files = build()
+    files["docs/spec/accuracy.md"] = SPEC.replace(
+        "### Tolerance rule {#REQ-ACC-001}\n",
+        "### Tolerance rule {#REQ-ACC-001}\nwithdrawn: merged into the boundary rule\n",
+    )
+    return files
+
+
+def test_a_withdrawal_is_one_item_that_folds_in_the_reviewed_links_to_the_requirement(tmp_path: Path) -> None:
+    """Withdrawing a requirement gives one withdrawn item, ready for review, with its reason and its reviewed links.
+
+    Tests [[REQ-LST-003]].
+    """
+    lock = reviewed(tmp_path)
+    _, items = items_after(withdrawn_tolerance_rule(), lock)
+
+    (item,) = items
+    assert (item.kind, item.state, item.cause) == (ItemKind.WITHDRAWN, ItemState.READY, "REQ-ACC-001")
+    assert item.reason == "merged into the boundary rule"
+    assert sorted(entry.downstream for entry in item.withdrawn_links) == [
+        "REQ-ACC-002",
+        "design#tolerances",
+        "src/accuracy.py::within_tolerance",
+    ]
+
+
+def test_a_withdrawal_is_reviewed_directly_and_takes_no_clearance(tmp_path: Path) -> None:
+    """A withdrawn item is accepted directly; clearing it is refused.
+
+    Tests [[REQ-LST-003]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(withdrawn_tolerance_rule(), lock)
+
+    with pytest.raises(TrackingError, match="needs no clearance"):
+        clear(tmp_path, graph, find_withdrawal(items, "REQ-ACC-001"), "no-impact", "it is only withdrawn", WHO, TODAY)
+
+
+def test_accepting_a_withdrawal_records_it_and_forgets_the_links_to_the_requirement(tmp_path: Path) -> None:
+    """Accepting a withdrawal records it, with the reviewer, and forgets the reviewed links to the requirement.
+
+    Tests [[REQ-LST-003]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(withdrawn_tolerance_rule(), lock)
+
+    accept(tmp_path, graph, lock, DEFAULT_RULES, find_withdrawal(items, "REQ-ACC-001"), WHO, TODAY)
+
+    withdrawal = lock.withdrawn["REQ-ACC-001"]
+    assert (withdrawal.reason, withdrawal.reviewed_by, withdrawal.reviewed_at) == (
+        "merged into the boundary rule",
+        WHO,
+        TODAY,
+    )
+    assert all("REQ-ACC-001" not in (entry.upstream, entry.downstream) for entry in lock.entries.values())
+
+
+def test_once_its_withdrawal_is_accepted_links_to_a_requirement_are_never_reviewed(tmp_path: Path) -> None:
+    """After a withdrawal is accepted, links to the requirement, old or new, wait for nobody.
+
+    Tests [[REQ-LST-004]].
+    """
+    lock = reviewed(tmp_path)
+    files = withdrawn_tolerance_rule()
+    graph, items = items_after(files, lock)
+    accept(tmp_path, graph, lock, DEFAULT_RULES, find_withdrawal(items, "REQ-ACC-001"), WHO, TODAY)
+    files["src/accuracy.py"] = CODE.replace("return 1", "return 1  # [[REQ-ACC-001]]")
+
+    assert items_after(files, lock)[1] == []
+
+
+def test_a_requirement_withdrawn_before_its_links_were_reviewed_adds_none_of_them(tmp_path: Path) -> None:
+    """Links to a requirement withdrawn before any review are never reported as added; only its withdrawal waits.
+
+    Tests [[REQ-LST-004]] and [[REQ-LST-003]].
+    """
+    _, items = items_after(withdrawn_tolerance_rule(), Lock())
+
+    assert [item.describe() for item in items if "REQ-ACC-001" in item.describe()] == ["REQ-ACC-001 withdrawn"]
+    assert find_withdrawal(items, "REQ-ACC-001").withdrawn_links == ()
+
+
+def test_review_shows_a_withdrawals_reason_and_the_links_it_forgets(tmp_path: Path) -> None:
+    """`cairn review` shows a withdrawal with its reason and each reviewed link that accepting it forgets.
+
+    Tests [[REQ-LST-003]].
+    """
+    lock = reviewed(tmp_path)
+    graph, items = items_after(withdrawn_tolerance_rule(), lock)
+
+    text = format_review(tmp_path, graph, items)
+
+    assert "withdrawn        REQ-ACC-001 withdrawn" in text
+    assert "Reason: merged into the boundary rule" in text
+    assert "src/accuracy.py::within_tolerance implements REQ-ACC-001" in text

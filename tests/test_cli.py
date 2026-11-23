@@ -48,7 +48,8 @@ def test_show_describes_a_node_and_its_links(tmp_path: Path, capsys: pytest.Capt
 def test_cairn_passes_its_own_check(capsys: pytest.CaptureFixture[str]) -> None:
     """Cairn's own spec, docs, code and tests are linked and pass `cairn check` with no errors.
 
-    Tests [[REQ-USE-004]].
+    Internal: keeps cairn's own repository honest, so a doc or code change that breaks a link fails the tests. It is a
+    practice of how cairn is built, not a requirement of what it does.
     """
     exit_code = main(["--root", str(REPOSITORY_ROOT), "check"])
 

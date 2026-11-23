@@ -34,13 +34,15 @@ class Clearance:
     """A clearance waiting for review.
 
     Attributes:
-        kind: `updated`, `no-impact` or `deferred`.
+        kind: `updated`, `no-impact`, `deferred`, or `intended` for a link-set event.
         reason: Why the link still holds, or what was changed.
         cause: The node whose change made the link suspect, or the upstream node of a link-set event.
         cause_fingerprint: The cause's fingerprint when the clearance was made; if the cause has changed since, the
             clearance is stale ([[REQ-CLR-007]]).
-        cleared_by: Who cleared it, as their git identity.
+        cleared_by: The git identity of the person responsible for the clearance.
         cleared_at: The date it was cleared, as `YYYY-MM-DD`.
+        actor: Who did the clearing when it was not that person, such as a coding agent; empty otherwise
+            ([[REQ-CLR-008]]).
     """
 
     kind: str
@@ -49,6 +51,13 @@ class Clearance:
     cause_fingerprint: str
     cleared_by: str
     cleared_at: str
+    actor: str = ""
+
+    def who(self) -> str:
+        """Return who cleared it, as cairn shows it: "Claude Code for Erik Lampe <...>", or just the person."""
+        if self.actor:
+            return f"{self.actor} for {self.cleared_by}"
+        return self.cleared_by
 
 
 @dataclass
@@ -93,10 +102,28 @@ class LockEntry:
 
 
 @dataclass
+class Withdrawal:
+    """A requirement's withdrawal, as accepted by a reviewer ([[REQ-LST-003]]).
+
+    Attributes:
+        requirement: The withdrawn requirement's ID.
+        reason: The reason its `withdrawn:` field gave when the withdrawal was accepted.
+        reviewed_by: Who accepted the withdrawal.
+        reviewed_at: The date it was accepted.
+    """
+
+    requirement: str
+    reason: str
+    reviewed_by: str
+    reviewed_at: str
+
+
+@dataclass
 class Lock:
-    """The lock file's entries, by key."""
+    """The lock file's entries, by key, and the withdrawals that have been accepted, by requirement."""
 
     entries: dict[LockKey, LockEntry] = field(default_factory=dict)
+    withdrawn: dict[str, Withdrawal] = field(default_factory=dict)
 
 
 def read_lock(root: Path) -> Lock:
@@ -120,6 +147,12 @@ def read_lock(root: Path) -> Lock:
         except (KeyError, ValueError) as error:
             raise LockError(f"{path} has an entry that cannot be read: {error}") from error
         lock.entries[entry.key] = entry
+    for item in raw.get("withdrawn", []):
+        try:
+            withdrawal = Withdrawal(item["requirement"], item["reason"], item["reviewed_by"], item["reviewed_at"])
+        except KeyError as error:
+            raise LockError(f"{path} has a withdrawal that cannot be read: {error}") from error
+        lock.withdrawn[withdrawal.requirement] = withdrawal
     return lock
 
 
@@ -134,6 +167,18 @@ def write_lock(root: Path, lock: Lock) -> None:
     for key in sorted(lock.entries):
         lines.extend(_entry_to_toml(lock.entries[key]))
         lines.append("")
+    for requirement in sorted(lock.withdrawn):
+        withdrawal = lock.withdrawn[requirement]
+        lines.extend(
+            [
+                "[[withdrawn]]",
+                f"requirement = {_toml_string(withdrawal.requirement)}",
+                f"reason = {_toml_string(withdrawal.reason)}",
+                f"reviewed_by = {_toml_string(withdrawal.reviewed_by)}",
+                f"reviewed_at = {_toml_string(withdrawal.reviewed_at)}",
+                "",
+            ]
+        )
     (root / LOCK_FILE).write_text("\n".join(lines), encoding="utf-8", newline="\n")
     _prune_snapshots(root, lock)
 
@@ -183,6 +228,7 @@ def _entry_from_toml(item: dict[str, Any]) -> LockEntry:
             cause_fingerprint=raw["cause_fingerprint"],
             cleared_by=raw["cleared_by"],
             cleared_at=raw["cleared_at"],
+            actor=raw.get("actor", ""),
         )
     return LockEntry(
         downstream=item["downstream"],
@@ -229,6 +275,8 @@ def _entry_to_toml(entry: LockEntry) -> list[str]:
                 f"cleared_at = {_toml_string(clearance.cleared_at)}",
             ]
         )
+        if clearance.actor:
+            lines.append(f"actor = {_toml_string(clearance.actor)}")
     return lines
 
 
