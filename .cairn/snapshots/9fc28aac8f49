@@ -1,7 +1,0 @@
-### Cairn tracks itself {#REQ-USE-004}
-
-Withdrawn.
-
-Note: It describes how cairn's own repository is developed, not anything cairn does for its users, so no design
-verification would check it. It is a practice: `AGENTS.md` says to run `cairn check` before committing, [[plan#slices]]
-says cairn tracks itself from slice 1, and an internal test keeps the repository passing its own check.

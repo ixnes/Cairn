@@ -42,7 +42,7 @@ CLEARANCE = Clearance(
 def test_the_lock_file_keeps_every_field_of_every_entry(tmp_path: Path) -> None:
     """Writing the lock file and reading it back gives the same entries, clearances included.
 
-    Tests [[REQ-LCK-001]].
+    Design: [[design/tracking#lock-file]]
     """
     lock = Lock()
     for written in (entry("src/a.py::f", "REQ-ACC-001", CLEARANCE), entry("src/b.py::g", "REQ-ACC-002")):
@@ -56,7 +56,7 @@ def test_the_lock_file_keeps_every_field_of_every_entry(tmp_path: Path) -> None:
 def test_the_lock_file_is_sorted_and_written_the_same_way_every_time(tmp_path: Path) -> None:
     """Entries are sorted by downstream, upstream and relation, so the same lock always gives the same file.
 
-    Tests [[REQ-LCK-002]].
+    Design: [[design/tracking#lock-file]]
     """
     first, second = entry("src/b.py::g", "REQ-ACC-002"), entry("src/a.py::f", "REQ-ACC-001")
     lock = Lock({first.key: first, second.key: second})
@@ -72,7 +72,7 @@ def test_the_lock_file_is_sorted_and_written_the_same_way_every_time(tmp_path: P
 def test_snapshots_no_entry_mentions_are_deleted_when_the_lock_is_written(tmp_path: Path) -> None:
     """Writing the lock file keeps the snapshots its entries mention, clearances included, and deletes the rest.
 
-    Tests [[REQ-LCK-003]].
+    Design: [[design/tracking#snapshots]]
     """
     for fingerprint in ("aaa111", "bbb222", "ccc333", "old999"):
         write_snapshot(tmp_path, fingerprint, f"text of {fingerprint}")
@@ -87,7 +87,7 @@ def test_snapshots_no_entry_mentions_are_deleted_when_the_lock_is_written(tmp_pa
 def test_the_lock_file_keeps_each_accepted_withdrawal(tmp_path: Path) -> None:
     """An accepted withdrawal is written to the lock file with its reason and reviewer, and read back the same.
 
-    Tests [[REQ-LST-003]].
+    Design: [[design/tracking#lock-file]]
     """
     withdrawal = Withdrawal(
         "REQ-ACC-001", "merged into the boundary rule", "Reviewer <r@example.invalid>", "2026-11-23"

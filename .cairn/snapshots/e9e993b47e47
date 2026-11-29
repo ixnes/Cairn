@@ -1,0 +1,7 @@
+@pytest.mark.parametrize(("written", "mode"), [("read-only", SourceMode.READ_ONLY), ("editable", SourceMode.EDITABLE)])
+def test_both_modes_are_accepted(tmp_path: Path, written: str, mode: SourceMode) -> None:
+    """A source's `mode` can be `read-only` or `editable`.
+
+    Tests [[REQ-SRC-002]].
+    """
+    assert load_source(tmp_path, mode=written).sources[0].mode is mode

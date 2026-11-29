@@ -88,18 +88,22 @@ def read_python(path: str, text: str) -> ParsedFile:
 
     symbols = _find_symbols(path, root)
     test_file = _is_test_file(path)
+    test_ids = set()
     for symbol in symbols:
         node = _symbol_node(path, symbol, test_file, lines)
         result.nodes.append(node)
+        if node.is_test:
+            test_ids.add(node.id)
         if node.internal_reason == "":
             message = f"test {node.id!r} is marked {INTERNAL_PREFIX!r} without a reason"
             result.findings.append(Finding(Severity.ERROR, message, node.location))
 
     if module_docstring is not None:
-        result.links.extend(_links_in_docstring(path, module_docstring, origin=path, is_module=True))
+        result.links.extend(_links_in_docstring(path, module_docstring, origin=path, design_lines=True))
     for symbol in symbols:
+        is_test = symbol.node_id in test_ids
         for docstring in symbol.docstrings:
-            result.links.extend(_links_in_docstring(path, docstring, origin=symbol.node_id, is_module=False))
+            result.links.extend(_links_in_docstring(path, docstring, origin=symbol.node_id, design_lines=is_test))
 
     first_statement_line = _first_statement_line(root)
     for comment in _comments(root):
@@ -250,8 +254,9 @@ def _paragraphs(text: str) -> list[str]:
 def _code_content(node: SyntaxNode) -> str:
     """Return a node's code normalized for a fingerprint: its tokens without comments, separated by single spaces.
 
-    Reformatting changes only the whitespace between tokens, and comments are left out, so neither changes the result
-    ([[REQ-FP-004]]). Docstrings are tokens like any other string, so they are part of it ([[REQ-FP-003]]).
+    The whitespace between tokens is not kept, and comments are left out, so a change to either does not change the
+    result ([[REQ-FP-004]]). A change to a token does, even one a formatter makes, such as a trailing comma.
+    Docstrings are tokens like any other string, so they are part of it ([[REQ-FP-003]]).
     """
     tokens = []
     pending = [node]
@@ -292,11 +297,23 @@ def _docstring_text(docstring: SyntaxNode | None) -> str:
     return "".join(parts).strip()
 
 
-def _links_in_docstring(path: str, docstring: SyntaxNode, origin: str, is_module: bool) -> list[WrittenLink]:
+def _links_in_docstring(path: str, docstring: SyntaxNode, origin: str, design_lines: bool) -> list[WrittenLink]:
+    """Return the links written in a docstring.
+
+    In the docstring of a module or of a test, a line that starts with `Design:` names the doc that explains it, and
+    its links get that context ([[REQ-LNK-019]]). A test names the design section it checks this way
+    ([[REQ-LNK-021]]). In any other docstring such a line is ordinary text.
+
+    Args:
+        path: The file the docstring is in.
+        docstring: The docstring's syntax node.
+        origin: The node the docstring belongs to.
+        design_lines: Whether the docstring is a module's or a test's, where `Design:` lines are read.
+    """
     written = []
     for line_number, column_shift, line in _lines_of(docstring):
         context = LinkContext.CODE_ANCHOR
-        if is_module and line.strip().startswith(DESIGN_PREFIX):
+        if design_lines and line.strip().startswith(DESIGN_PREFIX):
             context = LinkContext.DESIGN_LINE
         written.extend(_links_in_line(path, line, line_number, column_shift, origin, context))
     return written

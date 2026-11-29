@@ -64,11 +64,11 @@ refines: [[REQ-LNK-007]]
 A link on a `refines:` field line is `refines`, and a link on an `explains:` field line is `explains`. A link on either
 whose relation cannot hold between its two nodes is an error.
 
-#### A Design: line explains its module {#REQ-LNK-019}
+#### A Design: line names the doc that explains the code {#REQ-LNK-019}
 refines: [[REQ-LNK-007]]
 
-A link on a `Design:` line in a module docstring is `explains`. A link on it whose relation cannot hold between its two
-nodes is an error.
+A link on a `Design:` line in the docstring of a module or of a test is `explains`. A link on it whose relation cannot
+hold between its two nodes is an error.
 
 ### Explicit relation {#REQ-LNK-008}
 
@@ -97,17 +97,24 @@ whose upstream end is the foreign requirement. By default, a change to the forei
 A requirement that exists to serve a principle ([[REQ-FMT-011]]) `refines` it. The principle is the link's upstream
 end, and by default a change to the principle makes the link suspect. A principle cannot refine anything.
 
-### Every test links a requirement or is marked internal {#REQ-LNK-014}
+### Every test says what it is for {#REQ-LNK-014}
 
-A test must link at least one requirement, or be marked internal: a test of the code that no requirement asks for, kept
-on purpose. How a test is marked internal is decided by its language adapter, as [[REQ-LNK-009]] decides what is a
-test, and the mark carries a reason. `cairn check` reports an error for a test that does neither.
+A test must do one of three things: link at least one requirement it tests, name the design section it checks, or be
+marked internal, with a reason. An internal test is one that neither a requirement nor a design section asks for, kept
+on purpose. How a test names a design section or is marked internal is decided by its language adapter, as
+[[REQ-LNK-009]] decides what is a test. `cairn check` reports an error for a test that does none of the three.
 
 ### A Python test is marked internal in its docstring {#REQ-LNK-015}
 refines: [[REQ-LNK-014]]
 
 A Python test is marked internal by a paragraph of its docstring that starts with `Internal:` followed by the reason. A
 mark with no reason is an error.
+
+### A Python test names its design section on a Design: line {#REQ-LNK-021}
+refines: [[REQ-LNK-014]]
+
+A Python test names the design section it checks with a line of its docstring that starts with `Design:` and links the
+section ([[REQ-LNK-019]]).
 
 ### A tracked link to a withdrawn requirement is a warning {#REQ-LNK-020}
 

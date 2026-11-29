@@ -40,11 +40,26 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   registerReviewPanel(context, client);
 }
 
+/** How long the panel waits after a file changes on disk before it refreshes, so a burst of changes is one refresh. */
+const REFRESH_DELAY_MS = 500;
+
 function registerReviewPanel(context: vscode.ExtensionContext, client: LanguageClient): void {
   const tree = new ReviewTree(client);
   const linkView = new LinkView(client, tree);
   const clicks = new DoubleClicks();
-  const lockWatcher = vscode.workspace.createFileSystemWatcher("**/cairn.lock");
+  // Any file in the workspace: edits made outside the editor (by an agent, a checkout, or cairn itself writing
+  // cairn.lock) change what waits for review. Bursts of changes are folded into one refresh.
+  const fileWatcher = vscode.workspace.createFileSystemWatcher("**/*");
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  const refreshSoon = (): void => {
+    if (pending !== undefined) {
+      clearTimeout(pending);
+    }
+    pending = setTimeout(() => {
+      pending = undefined;
+      void tree.refresh();
+    }, REFRESH_DELAY_MS);
+  };
   context.subscriptions.push(
     tree,
     vscode.window.registerTreeDataProvider("cairnReview", tree),
@@ -71,11 +86,12 @@ function registerReviewPanel(context: vscode.ExtensionContext, client: LanguageC
     vscode.commands.registerCommand("cairn.review.accept", (entry) => acceptItem(client, tree, entry)),
     vscode.commands.registerCommand("cairn.review.reject", (entry) => rejectItem(client, tree, entry)),
     vscode.commands.registerCommand("cairn.review.acceptCause", (entry) => acceptCause(client, tree, entry)),
-    // A save changes the graph, and a clearance made from the command line changes the lock file.
+    // A save changes the graph; so does any file changed, created or deleted on disk, the lock file included.
     vscode.workspace.onDidSaveTextDocument(() => tree.refresh()),
-    lockWatcher,
-    lockWatcher.onDidChange(() => tree.refresh()),
-    lockWatcher.onDidCreate(() => tree.refresh()),
+    fileWatcher,
+    fileWatcher.onDidChange(refreshSoon),
+    fileWatcher.onDidCreate(refreshSoon),
+    fileWatcher.onDidDelete(refreshSoon),
   );
   void tree.refresh();
 }

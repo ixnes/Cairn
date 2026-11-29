@@ -98,7 +98,8 @@ class Config:
 def find_root(start: Path) -> Path:
     """Return the nearest folder at or above `start` that contains `cairn.toml`.
 
-    Implements [[REQ-SRC-001]]: cairn uses the nearest config, and stops when there is none.
+    Implements [[REQ-SRC-001]]: cairn uses the nearest config; and [[REQ-CMD-001]]: when there is none, cairn cannot
+    run.
 
     Raises:
         ConfigError: No folder above `start` has a `cairn.toml`.
@@ -112,8 +113,8 @@ def find_root(start: Path) -> Path:
 def load_config(root: Path) -> Config:
     """Read and check `cairn.toml` in the repository root.
 
-    Implements [[REQ-SRC-001]]: a config that is missing, is not valid TOML or cannot be used stops cairn with a
-    message saying what is wrong.
+    Implements [[REQ-CMD-001]]: a config that is missing, is not valid TOML or cannot be used stops cairn with a
+    message saying what is wrong. The checks on each source are in `_read_source`.
 
     Raises:
         ConfigError: The file is missing, is not valid TOML, or declares something cairn cannot use: an unknown mode,

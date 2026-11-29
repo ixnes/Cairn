@@ -1,0 +1,9 @@
+def test_the_root_is_the_nearest_folder_with_a_config(tmp_path: Path) -> None:
+    """Cairn's root is the nearest folder at or above the start that holds a `cairn.toml`.
+
+    Tests [[REQ-SRC-001]].
+    """
+    (tmp_path / "docs" / "spec").mkdir(parents=True)
+    write_config(tmp_path, "")
+
+    assert find_root(tmp_path / "docs" / "spec") == tmp_path

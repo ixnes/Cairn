@@ -65,7 +65,8 @@ def main(arguments: list[str] | None = None) -> int:
     """Run the `cairn` command line and return its exit code.
 
     Exit codes: 0 when there is nothing to report as an error, 1 when `check` finds errors or `show` is given an
-    unknown ID, 2 when cairn cannot run (no config, not a git repository).
+    unknown ID, 2 when cairn cannot run (no config, git missing, not a git repository, an unknown revision), with
+    the reason on standard error ([[REQ-CMD-001]]).
 
     The `diff` command is run here: it compares the graph at the revision with the current one ([[REQ-QRY-020]],
     [[REQ-QRY-021]]).
@@ -172,6 +173,7 @@ def _check(graph: Graph) -> int:
 
 
 def _show(graph: Graph, node_id: str) -> int:
+    """Print one node, or, for an ID that does not exist, say so with the closest existing IDs ([[REQ-QRY-022]])."""
     if node_id in graph.nodes:
         print(describe(graph, node_id))
         return EXIT_OK
@@ -188,7 +190,8 @@ def _tracking(options: argparse.Namespace, config: Config, graph: Graph) -> int:
     """Run one of the tracking commands. They read `cairn.lock`; `clear`, `accept` and `reject` also write it.
 
     The commands are `status` ([[REQ-QRY-012]]), `explain` ([[REQ-RUL-005]]), `impact` ([[REQ-QRY-011]]), `clear`
-    ([[REQ-CLR-001]]), and `review`, `accept` and `reject` ([[REQ-CLR-004]]).
+    ([[REQ-CLR-001]]), and `review`, `accept` and `reject` ([[REQ-CLR-004]]). A `cairn.lock` that cannot be read
+    means the command cannot run ([[REQ-CMD-001]]).
     """
     root = config.root
     try:
@@ -254,7 +257,8 @@ def _items_to_clear(options: argparse.Namespace, items: list[ReviewItem]) -> lis
 def _items_to_accept(options: argparse.Namespace, items: list[ReviewItem]) -> list[ReviewItem]:
     """Return the items `cairn accept` names.
 
-    That is one link by its ends, one withdrawn requirement by its ID alone, or every ready item under a cause.
+    That is one link by its ends, one withdrawn requirement by its ID alone, or every item under a cause that is
+    ready for review ([[REQ-CLR-010]]).
     """
     if options.cause is not None:
         chosen = [item for item in items if item.cause == options.cause and item.state is ItemState.READY]

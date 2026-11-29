@@ -16,10 +16,14 @@ A doc section's fingerprint is a hash of its body with whitespace and Markdown e
 A code anchor's fingerprint is a hash of its syntax tree with comments removed and whitespace normalized. Docstrings are
 part of it.
 
-### Formatting never changes a fingerprint {#REQ-FP-004}
+### Whitespace and comments never change a fingerprint {#REQ-FP-004}
 refines: [[REQ-FP-003]]
 
-Reformatting code, or adding, removing or editing a comment (links included), leaves its fingerprint unchanged.
+Changing only the whitespace and line breaks of code, or adding, removing or editing a comment (links included),
+leaves its fingerprint unchanged.
+
+Note: A formatter can do more than that. A trailing comma, the quotes of a string or redundant brackets that it adds
+or removes are tokens of the code, so they change the fingerprint.
 
 ### Declared testing is fingerprinted {#REQ-FP-005}
 
@@ -143,10 +147,16 @@ A link cleared as `deferred` is still reported as suspect, with its clearance sh
 
 ### Review {#REQ-CLR-004}
 
-A cleared link is reviewed by a person, recorded with their git identity, a verdict (`accept` or `reject`) and an
-optional note. An added link and a link with only warnings are reviewed directly, without a clearance: there is no
-change to explain, only a link to check. Accepting records the current fingerprints and snapshots. Rejecting returns the
-link to suspect with the note.
+A cleared link is reviewed by a person, recorded with their git identity, a verdict (`accept` or `reject`) and a
+note. The note is optional when accepting; a rejection without a note is refused. An added link and a link with only
+warnings are reviewed directly, without a clearance: there is no change to explain, only a link to check. Accepting
+records the current fingerprints and snapshots. Rejecting returns the link to suspect with the note.
+
+### Accepting a whole cause {#REQ-CLR-010}
+refines: [[REQ-CLR-004]]
+
+`cairn accept --cause <id>` accepts every link under that cause that is ready for review. Links under the cause that
+need a clearance, are stale or are deferred are left as they are.
 
 ### The reviewer sees what changed {#REQ-CLR-005}
 

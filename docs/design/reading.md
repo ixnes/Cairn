@@ -29,9 +29,10 @@ explains: [[REQ-SRC-001]], [[REQ-SRC-002]], [[REQ-SRC-004]], [[REQ-SRC-007]], [[
 `cairn.toml` names the docs root and declares the **sources**: each has an ID, a path, a mode (`read-only` or
 `editable`) and an ID pattern, a regular expression every requirement ID in it must match in full.
 [[src/cairn/config.py::load_config]] reads it and refuses a config that cannot work: a missing key, a value that is not
-text, an unknown mode, a
-pattern that does not compile, a path that does not exist, two sources with one ID, or two sources whose paths overlap
-(a requirement must belong to exactly one source).
+text, an unknown mode, a pattern that does not compile, a path that does not exist, two sources with one ID, or two
+sources whose paths overlap (a requirement must belong to exactly one source). Refusing is raising `ConfigError` with
+what is wrong; the command line turns that into cairn not running, with code 2 ([[REQ-CMD-001]],
+[[design/graph#commands]]), so the config code knows nothing of exit codes.
 
 The resulting [[src/cairn/config.py::Config]] answers the questions the readers and the graph ask:
 
@@ -161,5 +162,11 @@ annotations that are not explanations ("wording from SRS rev C").
 
 ## Testing {#testing}
 
-The readers are tested one file at a time, with the file's text written in the test (`tests/test_markdown.py`,
-`tests/test_python_adapter.py`, `tests/test_links.py`, `tests/test_config.py`): the reader layer of [[testing#layers]].
+The readers are tested one file at a time, with the file's text written in the test (`tests/parts/test_markdown.py`,
+`tests/parts/test_python_adapter.py`, `tests/parts/test_links.py`). Those on link syntax, on what a heading is, on
+fields, statements and notes, and on slugs are design tests of the sections above ([[testing#kinds]]). The tests of
+the config and of listing files (`tests/parts/test_config.py`, `tests/parts/test_repository.py`) are internal: what
+they pin down is tested through the command line, in `tests/requirements/test_sources.py` and
+`tests/requirements/test_commands.py`. The requirement tests of the format are in
+`tests/requirements/test_format.py`: they write pages into a scratch repository and read what `cairn show` and `cairn
+check` print.

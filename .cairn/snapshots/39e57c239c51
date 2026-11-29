@@ -1,0 +1,5 @@
+class SourceMode(StrEnum):
+    """Whether requirements in a source may be edited in the repository: the modes of [[REQ-SRC-002]]."""
+
+    READ_ONLY = "read-only"
+    EDITABLE = "editable"

@@ -1,0 +1,7 @@
+def test_an_unknown_mode_is_refused(tmp_path: Path) -> None:
+    """A source whose mode is neither `read-only` nor `editable` is refused, naming the mode and the allowed ones.
+
+    Tests [[REQ-SRC-002]].
+    """
+    with pytest.raises(ConfigError, match="mode 'frozen'; use one of: read-only, editable"):
+        load_source(tmp_path, mode="frozen")

@@ -1,6 +1,5 @@
 """Describing one node and its links, for `cairn show`.
 
-Implements the `cairn show` command of [[plan#slice-1]].
 Design: [[design/graph#commands]]
 """
 
@@ -25,7 +24,9 @@ PASSIVE_LABELS = {
 
 
 def describe(graph: Graph, node_id: str) -> str:
-    """Return a plain-text description of a node: what it is, where it is, its text, and its links.
+    """Return a plain-text description of a node: what it is, where it is, its text, its links and what refers to it.
+
+    Implements what `show` prints for a node ([[REQ-QRY-022]]).
 
     Raises:
         KeyError: There is no node with this ID.
@@ -97,7 +98,11 @@ def _claim_line(node: Node) -> str:
 
 
 def subject_of(graph: Graph, link: Link) -> str:
-    """Return the end of the link that does the implementing, testing, refining or explaining."""
+    """Return the end of the link that does the implementing, testing, refining or explaining.
+
+    `show` words each link from the side of the node it describes ([[REQ-QRY-022]]), which needs to know which end
+    acts.
+    """
     if link.relation is Relation.REFINES:
         return link.origin
     origin = graph.nodes[link.origin]

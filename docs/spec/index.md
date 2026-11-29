@@ -14,6 +14,7 @@ Requirements are grouped by area:
 | [[spec/links]] | Link syntax, node IDs, relations, checking | `REQ-LNK` |
 | [[spec/anchors]] | Where links attach in code | `REQ-ANC` |
 | [[spec/tracking]] | Fingerprints, the lock file, rules, link-set events, clearance | `REQ-FP`, `REQ-LCK`, `REQ-RUL`, `REQ-LST`, `REQ-CLR` |
+| [[spec/commands]] | How every command behaves on the command line | `REQ-CMD` |
 | [[spec/queries]] | The query layer for agents and people | `REQ-QRY` |
 | [[spec/evals]] | Measuring the query layer | `REQ-EVL` |
 | [[spec/editor]] | The language server, the editor client and the docs site | `REQ-EDT` |

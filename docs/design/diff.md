@@ -61,10 +61,21 @@ removed, and a change to its body shows up as a suspect or warning ([[design/tra
 
 - Lines are compared as they are written, so a re-wrapped paragraph shows all its lines as changed even when one word
   moved (open question 2 on [[changes/editor-basics]]).
+- A change inside a doc section is listed once for every section that holds it, with the same lines each time. A
+  section's body runs to the next heading of the same or a higher level ([[REQ-FMT-007]]), so the section a page's own
+  heading makes holds every other section of the page (open question 28 on [[changes/docs-and-tests]]).
 - The worktree is removed in a `finally`; a crash of the Python process itself can still leave one behind, which
   `git worktree prune` removes.
 
 ## Testing {#testing}
 
-`tests/test_diff.py` compares graphs built from small files for the comparison and output, and runs `cairn diff` on a
-real repository with a commit for the worktree.
+`tests/parts/test_diff.py` compares graphs built from small files; its tests of what counts as a change are design
+tests of [[#compared]], and the rest are internal ([[testing#kinds]]).
+
+The requirement tests are in `tests/requirements/test_diff_command.py`. Each commits a scratch repository, makes one
+change and reads what `cairn diff` prints, so every one of them goes through a worktree. They cover requirements and
+tests that are added, removed or changed, pages that are added or removed, a doc section whose text changed, links
+that are added, removed or only written in another place, the code and the test bodies that are not compared, and a
+revision other than the last commit. A revision git does not know is in `tests/requirements/test_commands.py`. No
+test pins that a changed title, field or note is listed ([[#why]]): open question 4 on [[changes/docs-and-tests]]
+asks whether it should be.

@@ -130,7 +130,7 @@ def accept_link(config: Config, graph: Graph, first: str, second: str, relation:
 def accept_cause(config: Config, graph: Graph, cause: str) -> str:
     """Accept every link under a cause that is ready for review, and return what was done, in a sentence.
 
-    Implements the accept verdict of [[REQ-EDT-003]], for a whole cause.
+    Implements the accept verdict of [[REQ-EDT-003]], for a whole cause ([[REQ-CLR-010]]).
 
     Side effect: writes `cairn.lock` and snapshots.
 

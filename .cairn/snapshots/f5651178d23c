@@ -1,0 +1,13 @@
+def find_root(start: Path) -> Path:
+    """Return the nearest folder at or above `start` that contains `cairn.toml`.
+
+    Implements [[REQ-SRC-001]]: cairn uses the nearest config; and [[REQ-CMD-001]]: when there is none, cairn cannot
+    run.
+
+    Raises:
+        ConfigError: No folder above `start` has a `cairn.toml`.
+    """
+    for folder in [start, *start.parents]:
+        if (folder / CONFIG_FILE_NAME).is_file():
+            return folder
+    raise ConfigError(f"no {CONFIG_FILE_NAME} found in {start} or any folder above it")

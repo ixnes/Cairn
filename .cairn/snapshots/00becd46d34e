@@ -1,0 +1,12 @@
+@pytest.mark.parametrize("field", ["id", "path", "mode", "id_pattern"])
+def test_a_source_field_that_is_not_text_is_refused(tmp_path: Path, field: str) -> None:
+    """A source field written as something other than text, such as a number, is refused, naming the field.
+
+    Tests [[REQ-SRC-002]], [[REQ-SRC-007]], [[REQ-SRC-008]] and [[REQ-SRC-010]].
+    """
+    (tmp_path / "spec").mkdir()
+    text = source_toml().replace(f"{field} = '{FIELDS[field]}'", f"{field} = 5")
+    write_config(tmp_path, text)
+
+    with pytest.raises(ConfigError, match=f"has {field} = 5, which is not text"):
+        load_config(tmp_path)

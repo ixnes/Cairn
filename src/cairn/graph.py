@@ -150,16 +150,23 @@ def _links_to_withdrawn(graph: Graph) -> list[Finding]:
 
 
 def _unlinked_tests(graph: Graph) -> list[Finding]:
-    """Return an error for each test that neither tests a requirement nor is marked internal ([[REQ-LNK-014]])."""
+    """Return an error for each test that says nothing about what it is for ([[REQ-LNK-014]]).
+
+    A test says it by testing a requirement (a `tests` link), by naming the design section it checks (an `explains`
+    link from a doc, which a `Design:` line gives), or by being marked internal.
+    """
     linked: set[str] = set()
     for link in graph.links:
-        if link.relation is Relation.TESTS:
+        if link.relation in (Relation.TESTS, Relation.EXPLAINS):
             linked.update((link.origin, link.target))
     findings = []
     for node in graph.nodes.values():
         if not node.is_test or node.id in linked or node.internal_reason is not None:
             continue
-        message = f"test {node.id!r} links no requirement; link the requirement it tests, or mark it Internal: with why"
+        message = (
+            f"test {node.id!r} links no requirement or design section; link the requirement it tests, "
+            "name the design section it checks with Design:, or mark it Internal: with why"
+        )
         findings.append(Finding(Severity.ERROR, message, node.location))
     return findings
 

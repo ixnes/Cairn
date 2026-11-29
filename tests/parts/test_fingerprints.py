@@ -36,10 +36,10 @@ def fingerprint_of_markdown(path: str, text: str, node_id: str) -> str:
     return nodes[node_id].fingerprint
 
 
-def test_reformatting_code_or_editing_its_comments_keeps_its_fingerprint() -> None:
+def test_changing_whitespace_or_comments_keeps_a_code_fingerprint() -> None:
     """Changing only whitespace or comments, links in comments included, leaves a code node's fingerprint unchanged.
 
-    Tests [[REQ-FP-004]].
+    Design: [[design/tracking#fingerprints]]
     """
     reformatted = 'def within( value ):\n\n    """Check one point."""\n    return   value  # [[REQ-ACC-001]]\n'
 
@@ -49,7 +49,7 @@ def test_reformatting_code_or_editing_its_comments_keeps_its_fingerprint() -> No
 def test_changing_a_docstring_or_the_code_changes_the_fingerprint() -> None:
     """A code node's fingerprint covers its code and its docstring.
 
-    Tests [[REQ-FP-003]].
+    Design: [[design/tracking#fingerprints]]
     """
     new_docstring = CODE.replace("Check one point.", "Check every point.")
     new_code = CODE.replace("return value", "return 0")
@@ -61,7 +61,7 @@ def test_changing_a_docstring_or_the_code_changes_the_fingerprint() -> None:
 def test_a_requirements_fingerprint_covers_its_statement_only() -> None:
     """Changing a requirement's title, fields or notes keeps its fingerprint; changing its statement does not.
 
-    Tests [[REQ-FP-001]].
+    Design: [[design/tracking#fingerprints]]
     """
     path = "docs/spec/acc.md"
     original = fingerprint_of_markdown(path, SPEC, "REQ-ACC-001")
@@ -77,7 +77,7 @@ def test_a_requirements_fingerprint_covers_its_statement_only() -> None:
 def test_a_doc_sections_fingerprint_ignores_emphasis_and_whitespace() -> None:
     """A doc section's fingerprint does not change when only its emphasis or line breaks do.
 
-    Tests [[REQ-FP-002]].
+    Design: [[design/tracking#fingerprints]]
     """
     path = "docs/design.md"
     plain = DESIGN.replace("*tolerances*", "tolerances").replace("Two ", "Two\n")

@@ -1,0 +1,4 @@
+#### Source mode {#REQ-SRC-002}
+refines: [[REQ-SRC-001]]
+
+Each `[[source]]` has a `mode`: `read-only` or `editable`. A source without a mode, or with any other, is refused.

@@ -10,7 +10,7 @@ A requirement is one layer of intent ([[approach#tests]]):
 - A **principle** is intent no test can show: what the software is for, what it must never be
   ([[approach#principles]]).
 - A **requirement** is one behavior someone can observe, pinned down by a handful of test claims.
-- A **claim** is one case of that behavior, stated by one test ([[testing#claims]]).
+- A **claim** is one case of that behavior, stated by one requirement test ([[testing#claims]]).
 
 Most of the rules below come down to keeping a requirement between the other two: narrow enough to test, broad enough
 that it is worth reviewing on its own.

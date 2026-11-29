@@ -261,7 +261,7 @@ def accept(
         TrackingError: The item is not ready for review.
     """
     if item.state is not ItemState.READY:
-        raise TrackingError(f"{item.describe()} is not ready for review: it is {item.state.value}")
+        raise _not_ready(item)
 
     if item.kind is ItemKind.WITHDRAWN:
         _accept_withdrawal(lock, item, who, today)
@@ -295,7 +295,7 @@ def accept(
 def reject(item: ReviewItem, who: str, today: str, note: str) -> None:
     """Reject a clearance: the link goes back to needing one, with the reviewer's note.
 
-    Implements the reject verdict of [[REQ-CLR-004]].
+    Implements the reject verdict of [[REQ-CLR-004]], which needs a note.
 
     Side effect: changes the item's lock entry. The caller writes the lock file.
 
@@ -305,12 +305,25 @@ def reject(item: ReviewItem, who: str, today: str, note: str) -> None:
     if item.clearance is None:
         raise TrackingError(f"{item.describe()} has no clearance to reject; fix the link instead")
     if item.state is not ItemState.READY:
-        raise TrackingError(f"{item.describe()} is not ready for review: it is {item.state.value}")
+        raise _not_ready(item)
     if not note.strip():
         raise TrackingError("a rejection needs a note saying what is wrong")
     assert item.entry is not None
     item.entry.clearance = None
     item.entry.rejection = f"{note.strip()} ({who}, {today})"
+
+
+# What an item that is not ready for review waits for, in words that finish "... is not ready for review: ".
+WAITS_FOR = {
+    ItemState.NEEDS_CLEARANCE: "it needs a clearance first",
+    ItemState.STALE: "its clearance is stale, so it needs a new one",
+    ItemState.DEFERRED: "it is deferred",
+}
+
+
+def _not_ready(item: ReviewItem) -> TrackingError:
+    """Return the error for an item that cannot be accepted or rejected yet, saying what it waits for."""
+    return TrackingError(f"{item.describe()} is not ready for review: {WAITS_FOR[item.state]}")
 
 
 def text_changes(root: Path, graph: Graph, item: ReviewItem) -> list[TextChange]:

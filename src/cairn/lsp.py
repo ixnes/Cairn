@@ -171,8 +171,14 @@ def _register_review_requests(server: LanguageServer, state: _State) -> None:
 
     @server.feature(review_requests.REVIEW_ITEMS)
     def review_items(ls: LanguageServer, params: Any) -> list[dict[str, Any]]:
+        """Answer the panel's list from the repository as it is on disk now.
+
+        Files change outside the editor (an agent's edits, a new file, a checkout), and the server hears only of the
+        editor's own saves, so the graph is rebuilt with the files listed afresh before every list ([[REQ-EDT-003]]).
+        """
         if state.config is None:
             return []
+        _rebuild(ls, state, refresh_paths=True)
         return review_requests.review_items(state.config, state.graph)
 
     @server.feature(review_requests.LINK_DETAIL)

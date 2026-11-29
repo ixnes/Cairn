@@ -6,7 +6,7 @@ says why).
 | Slice | Delivers | Usable as | Requirements |
 |---|---|---|---|
 | 0. Spec and skeleton | Decisions, spec, architecture, this plan, `cairn.toml`, `AGENTS.md`, uv project | The intent the build starts from | (none built) |
-| 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`, `002`, `004`, `007`–`010`, `REQ-FMT-001`–`008`, `REQ-LNK-001`–`011`, `016`–`019`, `REQ-ANC-001`, `002`, `004` |
+| 1. Links that resolve | Config, Markdown reader, Python adapter, link graph, `cairn check`, `cairn show` | Cairn checks its own links | `REQ-SRC-001`, `002`, `004`, `007`–`010`, `REQ-FMT-001`–`008`, `REQ-LNK-001`–`011`, `016`–`019`, `REQ-ANC-001`, `002`, `004`, `REQ-CMD-001` and `REQ-QRY-022` (added later) |
 | 1b. Editor basics | Language server with go to definition, hover, references, diagnostics and link completion; a thin VS Code client; `cairn diff` | Follow links in the editor, and see what intent changed between revisions | `REQ-EDT-001`, `002`, `007`–`011`, `REQ-QRY-020`, `021` |
 | 2a. Suspects and review | Fingerprints, lock file, snapshots, rules, link-set events; CLI commands `status`, `explain`, `impact`, `clear`, `review`, `accept`, `reject` | Drift detection, and reviewing every link from the command line | `REQ-FP-001`–`004`, `REQ-LCK-001`–`003`, `REQ-RUL`, `REQ-LST`, `REQ-CLR`, `REQ-QRY-011`, `012` |
 | 2b. Review panel | A review view in VS Code: what waits for review, grouped by cause; VS Code's diff; accept and reject | Reviewing in the editor | `REQ-EDT-003` |
@@ -117,6 +117,33 @@ test rework:
 
 Not adopted: `Used by:` and `Uses:` lines in module docstrings (find references in the editor covers them).
 
+## Requirement tests, area by area {#requirement-tests}
+
+Since the `docs-and-tests` branch, only a test that runs cairn through the command line or the language server links a
+requirement ([[approach#kinds]]). The tests that call one part directly were re-linked as design tests or internal
+tests, which left 48 built requirements with no requirement test. Those tests are written one area at a time, just
+ahead of the owner's review of the area, so that the review of an area includes its requirement tests. The order is
+that of [[spec/index]], unless the review takes another. The table says where that stands: every area is done.
+
+| Area | Built requirements with no requirement test | State |
+|---|---|---|
+| Sources | none | Done: `tests/requirements/test_sources.py` |
+| Command line | none | Done: `tests/requirements/test_commands.py` |
+| Format | none. The field keys `relies-on`, `tested-by` and `kind` of `REQ-FMT-002` and `008` are built in slice 2c and tested then | Done: `tests/requirements/test_format.py` |
+| Links | none. `relies-on` (`REQ-LNK-012`) and refining a principle (`REQ-LNK-013`) are built in slice 2c and tested then; the parameter types of `REQ-LNK-003` are not built, and no language cairn reads needs them | Done: `test_link_targets.py`, `test_link_relations.py` and `test_kinds_of_test.py` in `tests/requirements/` |
+| Anchors | none. Of `REQ-ANC-004`, the order of a line's anchors, innermost first, shows in no command yet; `brief` lists them in slice 3 | Done: `tests/requirements/test_anchors.py` |
+| Fingerprints, lock file and rules | none. `tested-by` in a fingerprint (`REQ-FP-005`), principles in the lock file (`REQ-LCK-004`) and the `relies-on` rule are built in slice 2c and tested then | Done: `test_what_counts_as_a_change.py`, `test_lock_file.py` and `test_rule_table.py` in `tests/requirements/` |
+| Link-set events and clearance | none. The **relation changed** event of `REQ-LST-001` cannot happen with the relations cairn has, so it is not tested. It can once `relies-on` exists (slice 2c), and is tested then | Done: `test_link_set_events.py` and `test_clearance_and_review.py` in `tests/requirements/` |
+| Queries | none. The `full` detail level of `REQ-QRY-012` comes with the detail levels in slice 3 and is tested then. That `cairn diff` also lists a changed title, field or note is pinned by no test while open question 4 on the change page of `docs-and-tests` is open | Done: `test_impact_and_status.py` and `test_diff_command.py` in `tests/requirements/`, and two tests of claims in `tests/requirements/test_kinds_of_test.py` |
+| Editor | `REQ-EDT-001`, which is tested through its refinements. No test runs the VS Code extension, which `REQ-EDT-002` and part of `REQ-EDT-003` are about (open question 30 on the change page of `docs-and-tests`). `REQ-EDT-012` to `014` are built in slice 4 and tested then | Done: `test_lsp.py` and `test_review_panel.py` in `tests/requirements/`, converted to the layout |
+
+An internal test whose reason said its requirement test "is still to be written" pointed here until its area was
+done. Each now has a reason that names the requirement test, and none points here any more. Whether such a test
+should go instead is open question 11 on [[changes/docs-and-tests]].
+
+The requirement tests written before the layout of [[testing#requirement-tests]] were converted to it with their
+area. None is left.
+
 ## Why slices, in this order {#slices}
 
 Each slice ends in something usable, so the owner can use and review it before the next one starts, and cairn tracks
@@ -146,12 +173,18 @@ Not scheduled in any slice, and not designed in detail yet:
   when it is time for readable names, such as on merge, rewriting every link (Markdown, docstrings, change pages,
   `cairn.lock`). Merges are serial, so numbering never races. Related: `cairn check` could refuse an ID that
   `cairn.lock` shows once meant something else.
+- **Rendering requirement tests as a test protocol.** Requirement tests are laid out as setup, steps and expected
+  results ([[testing#requirement-tests]]) so that they could be rendered into a protocol a tester performs by hand.
+  No command renders one yet, and no requirement asks for it.
 - **CI.** Nothing in the design depends on it. Review state is plain data, so a CI step or a code-host bot can be added
   later without redesign.
 - **Import from a QMS or another requirements tool.** Cairn reads requirements as Markdown; an importer writes them
   ([[design/reading#why]]).
 - **Tests in frameworks other than pytest**: how they are identified and linked (markers, annotations, comments).
 - **Whether the change page becomes part of cairn** or stays a convention it supports. Branches keep one by hand.
+- **Fingerprints that ignore what a formatter changes.** A trailing comma or a string's quotes changed by a
+  formatter change a code fingerprint today ([[REQ-FP-004]], [[design/tracking#fingerprints]]). Ignoring those two
+  would be safe; nothing asks for it yet.
 - **A weaker "worth a look" tier** of links, beyond what the `warn` rule level covers ([[design/graph#why]]).
 - **The hard cases of anchors** in other languages, beyond the judgement calls in [[how-to/add-a-language-adapter]].
 

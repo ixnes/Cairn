@@ -1,3 +1,0 @@
-### Cairn tracks itself {#REQ-USE-004}
-
-Cairn's own spec, docs, code and tests are linked with cairn, and cairn's checks pass on its own repository.

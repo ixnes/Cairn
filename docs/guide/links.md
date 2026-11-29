@@ -29,7 +29,7 @@ Most links need no relation written; cairn infers it from where the link is:
 | In a docstring or comment of code, pointing at a requirement | `implements` |
 | In a test's docstring, pointing at a requirement | `tests` |
 | On a `refines:` line under a requirement | `refines` |
-| On an `explains:` line under a doc section, or a `Design:` line in a module docstring | `explains` |
+| On an `explains:` line under a doc section, or a `Design:` line in the docstring of a module or a test | `explains` |
 | Anywhere else | a reference, checked for existence only |
 
 Only tracked links (the four relations) are watched for changes. Write `[[target]]{relation}` only when inference gives
@@ -51,7 +51,8 @@ the wrong answer; it should be rare.
 
 ## Tests {#tests}
 
-A test's docstring starts with its **claim**, one sentence on its own, then links the requirements it tests:
+A test's docstring starts with its **claim**, one sentence on its own, then says what the test is for. A test that
+runs cairn the way a user does links the requirements it tests:
 
 ```python
 def test_a_design_line_that_links_a_requirement_is_an_error() -> None:
@@ -61,8 +62,17 @@ def test_a_design_line_that_links_a_requirement_is_an_error() -> None:
     """
 ```
 
-A test that no requirement asks for says `Internal:` and why, in place of the links. A test that does neither is an
-error. See [[testing#claims]].
+A test that calls one part directly does not link a requirement. It names the design section it checks, on a line
+that starts with `Design:`, or it says `Internal:` and why. A test that does none of the three is an error. Which to
+write, and when, is in [[testing#kinds]].
+
+```python
+def test_a_requirements_fingerprint_covers_its_statement_only() -> None:
+    """Changing a requirement's title, fields or notes keeps its fingerprint; changing its statement does not.
+
+    Design: [[design/tracking#fingerprints]]
+    """
+```
 
 ## Docs {#docs}
 

@@ -55,7 +55,7 @@ of the same or a higher level, without its field lines.
 ### Doc sections use the same fields {#REQ-FMT-008}
 
 Field lines under a doc section heading follow [[REQ-FMT-002]], except that the known keys on a doc section are
-`explains`, `kind` and `tags`. `explains:` lists the requirements, doc sections or code that the section explains.
+`explains`, `kind` and `tags`. `explains:` lists the requirements or code that the section explains.
 
 ### Principles {#REQ-FMT-011}
 

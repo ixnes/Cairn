@@ -71,7 +71,8 @@ def test_a_requirement_shows_its_fields_statement_notes_links_and_references() -
     """A requirement is shown with its kind, place, title, fields, statement, notes, its links read from its own side,
     and the references to it.
 
-    Tests [[REQ-LNK-005]].
+    Internal: tested through the command line in `tests/requirements/test_show_command.py`; this checks the whole text
+    `describe` returns for one requirement.
     """
     assert show("REQ-ACC-001").splitlines() == [
         "REQ-ACC-001  (requirement in source spec)",
@@ -96,7 +97,7 @@ def test_a_requirement_shows_its_fields_statement_notes_links_and_references() -
 def test_the_refining_requirement_is_the_active_end_of_refines() -> None:
     """Shown from the requirement that refines, a `refines` link reads "refines", not "refined by".
 
-    Tests [[REQ-LNK-005]].
+    Design: [[design/graph#commands]]
     """
     assert "  refines REQ-ACC-001  (written at docs/spec/accuracy.md:11)" in show("REQ-ACC-002").splitlines()
 
@@ -104,7 +105,7 @@ def test_the_refining_requirement_is_the_active_end_of_refines() -> None:
 def test_the_test_is_the_active_end_of_tests() -> None:
     """A test is shown as a test, and its link to a requirement reads "tests".
 
-    Tests [[REQ-LNK-005]].
+    Design: [[design/graph#commands]]
     """
     test_description = show("tests/test_accuracy.py::test_boundary_passes").splitlines()
 
@@ -115,7 +116,7 @@ def test_the_test_is_the_active_end_of_tests() -> None:
 def test_a_doc_section_explains_whichever_end_wrote_the_link() -> None:
     """A section explains what its `explains:` line names, and also the module whose `Design:` line names it.
 
-    Tests [[REQ-LNK-005]].
+    Design: [[design/graph#commands]]
     """
     section = show("design#tolerances").splitlines()
     module = show("src/accuracy.py").splitlines()
@@ -128,7 +129,8 @@ def test_a_doc_section_explains_whichever_end_wrote_the_link() -> None:
 def test_each_linked_test_is_shown_with_its_claim() -> None:
     """Under each test linked to a requirement, the test's claim is shown.
 
-    Tests [[REQ-QRY-016]].
+    Internal: tested through the command line in `tests/requirements/test_kinds_of_test.py`; this checks the text
+    `describe` returns.
     """
     lines = show("REQ-ACC-002").splitlines()
 
@@ -141,7 +143,8 @@ def test_each_linked_test_is_shown_with_its_claim() -> None:
 def test_a_linked_test_without_a_claim_is_shown_as_having_none() -> None:
     """A linked test with no docstring is shown with "(no claim)" under it.
 
-    Tests [[REQ-QRY-016]].
+    Internal: tested through the command line in `tests/requirements/test_kinds_of_test.py`; this checks the text
+    `describe` returns.
     """
     lines = show("REQ-ACC-002").splitlines()
 

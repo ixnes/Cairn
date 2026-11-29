@@ -274,6 +274,34 @@ function linkPage(detail: Detail, current: Item, queue: Item[]): string {
 }
 
 function questionFor(detail: Detail): string {
+  if (detail.kind === "withdrawn") {
+    return `${detail.cause} has been withdrawn: ${detail.reason}. Is the withdrawal right? Accepting it forgets ${plural(detail.withdrawnLinks.length, "reviewed link")} to it, and cairn then ignores links to it.`;
+  }
+  const downstream = detail.ends[1];
+  const { who, verb, what } = claimOf(detail);
+  switch (detail.kind) {
+    case "added":
+      return `New link: does ${who} ${verb} ${what}?`;
+    case "suspect":
+      return `${detail.cause} changed since this link was last reviewed. Does ${who} still ${verb} ${what}?`;
+    case "warned":
+      return `${detail.cause} changed. Does it still ${verb} ${what}?`;
+    case "removed":
+      return `This link is no longer written anywhere. Is it right that ${who} no longer claims to ${verb} ${what}?`;
+    case "moved":
+      return `This link moved to ${downstream.id}. Does ${who} ${verb} ${what}?`;
+    default:
+      return `This link's relation changed to ${detail.relation}. Does ${who} ${verb} ${what}?`;
+  }
+}
+
+/**
+ * What a link claims, as "<who> <verb> <what>": the end that acts, what it does, and to what.
+ *
+ * The downstream end acts on the upstream one, except where a doc explains code: there the doc is upstream and is the
+ * one that explains. When that code is a test, the link is a design test's: the test checks what the section says.
+ */
+function claimOf(detail: Detail): { who: string; verb: string; what: string } {
   const [upstream, downstream] = detail.ends;
   const verbs: Record<string, string> = {
     implements: "implement",
@@ -282,23 +310,14 @@ function questionFor(detail: Detail): string {
     explains: "explain",
     "relies-on": "rely on",
   };
-  const verb = verbs[detail.relation] ?? detail.relation;
-  switch (detail.kind) {
-    case "withdrawn":
-      return `${detail.cause} has been withdrawn: ${detail.reason}. Is the withdrawal right? Accepting it forgets ${plural(detail.withdrawnLinks.length, "reviewed link")} to it, and cairn then ignores links to it.`;
-    case "added":
-      return `New link: does ${downstream.id} ${verb} ${upstream.id}?`;
-    case "suspect":
-      return `${detail.cause} changed since this link was last reviewed. Does ${downstream.id} still ${verb} ${upstream.id}?`;
-    case "warned":
-      return `${detail.cause} changed. Does it still ${verb} ${upstream.id}?`;
-    case "removed":
-      return `This link is no longer written anywhere. Is it right that ${downstream.id} no longer claims to ${verb} ${upstream.id}?`;
-    case "moved":
-      return `This link moved to ${downstream.id}. Does ${downstream.id} ${verb} ${upstream.id}?`;
-    default:
-      return `This link's relation changed to ${detail.relation}. Does ${downstream.id} ${verb} ${upstream.id}?`;
+  const docExplainsCode = detail.relation === "explains" && (upstream.label === "section" || upstream.label === "page");
+  if (docExplainsCode && downstream.label === "test") {
+    return { who: downstream.id, verb: "check", what: `what ${upstream.id} says` };
   }
+  if (docExplainsCode) {
+    return { who: upstream.id, verb: "explain", what: downstream.id };
+  }
+  return { who: downstream.id, verb: verbs[detail.relation] ?? detail.relation, what: upstream.id };
 }
 
 /** The quick answers: what changed, the ends, why the link waits, and the other links under the same cause. */

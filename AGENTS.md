@@ -57,8 +57,13 @@ How to use cairn is in `docs/guide/`, and recipes for common tasks in `docs/how-
 - Code links to the requirements it implements in its docstrings, anchored as specifically as possible: on the
   function, method or class that decides the behavior, not on the module. Linking one requirement from several
   anchors is fine; a module-level link is for a requirement the whole module implements ([[guide/links#code]]).
-- A test's docstring starts with its claim, in a paragraph of its own, then links the requirements it tests
-  ([[testing#claims]]).
+- A test's docstring starts with its claim, in a paragraph of its own, then says what the test is for
+  ([[testing#kinds]]): `Tests [[REQ-...]]` on a requirement test, `Design: [[design/...]]` on a design test, or
+  `Internal:` and why.
+- Only a test that runs cairn through the command line or the language server links a requirement. It goes in
+  `tests/requirements/` and is laid out as setup, steps and expected results ([[testing#requirement-tests]]). A test
+  that calls a part directly goes in `tests/parts/`; make it a design test only when the part is important, complex
+  or critical enough to deserve one ([[testing#design-tests]]).
 - Each module's docstring ends with a `Design:` line linking the design page or section that explains it.
 - Public modules, classes and functions have Google-style docstrings that say what they do, their arguments, what they
   raise and any side effect.

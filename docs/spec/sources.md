@@ -3,8 +3,7 @@
 ### Sources are declared in the config {#REQ-SRC-001}
 
 Requirements come from sources declared in `cairn.toml`. Cairn uses the nearest `cairn.toml` at or above the folder it
-runs in. When there is none, or it is not valid TOML, cairn stops and says why. A `cairn.toml` whose content cannot be
-used, as the requirements below say, also stops cairn, with a message naming what is wrong.
+runs in. When there is none, or the one it finds cannot be used, cairn cannot run ([[REQ-CMD-001]]).
 
 #### Source ID {#REQ-SRC-007}
 refines: [[REQ-SRC-001]]

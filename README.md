@@ -20,6 +20,10 @@ It is a development aid: its outputs are records of developer review, not qualit
 - [docs/plan.md](docs/plan.md): the build order
 - [docs/testing.md](docs/testing.md): how the tests are written and reviewed
 
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
+
 ## Development
 
 ```

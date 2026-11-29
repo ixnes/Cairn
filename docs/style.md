@@ -68,9 +68,12 @@ Text cairn shows from a requirement, a doc or a read-only source is shown as wri
 Tests are the most detailed layer of intent ([[approach#tests]]); [[testing]] says how they are laid out.
 
 - **A test's docstring starts with its claim**, in a paragraph of its own: one detail of required behavior, in the
-  project's vocabulary, so that it makes sense without the test body. After a blank line, it links the requirements
-  it tests, or, for a test no requirement asks for, says `Internal:` and why. See [[testing#claims]].
-- **One claim per test**, and the test's name says the same thing as the claim (`test_reformatting_keeps_fingerprint`).
+  project's vocabulary, so that it makes sense without the test body. After a blank line, it says what the test is
+  for: the requirements it tests, the design section it checks (`Design:`), or `Internal:` and why. See
+  [[testing#claims]] and [[testing#kinds]].
+- **Only a test that runs cairn links a requirement**, and it is laid out as setup, steps and expected results
+  ([[testing#requirement-tests]]).
+- **One claim per test**, and the test's name says the same thing as the claim (`test_whitespace_keeps_the_fingerprint`).
   A test that checks several behaviors is split.
 - A test reads as a short story: set up, act, check.
 - Test data is written out in the test where it fits, so the reader does not have to open a fixture file to understand

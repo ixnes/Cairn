@@ -175,6 +175,8 @@ tried part of the design.
 4. Exit codes (2 when cairn cannot run) are pinned only by a test and a change-page decision. Should they become a
    requirement? **Answered:** no. Not every detail needs a requirement; if something comes to rely on the exit codes,
    they become one then. Their tests are marked internal in the rework.
+   **Reversed** on [[changes/docs-and-tests]] (intent change 14): reviewing an internal test, the owner found it was
+   internal only because no behavior had been decided, and CI does rely on telling a failed run from a clean one.
 5. End-to-end tests in real projects usually span several repositories, and cairn works within one. Does
    [[approach#tests]] need a principle now for how intent crosses repositories, so the single-repository design does not
    have to be reworked later? **Answered:** yes, as decisions 26 and 27 and the proposals in intent change 7.

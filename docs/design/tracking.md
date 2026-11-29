@@ -23,8 +23,8 @@ reviewed the link, and notice when that changes.
    file, and the link is quiet again until something changes.
 
 `cairn status` shows where everything stands; `cairn explain` says why one link is suspect; `cairn impact` says what
-would become suspect if a node changed ([[REQ-QRY-011]], [[REQ-QRY-012]]). [[traces/review]] follows a review from the
-panel hop by hop.
+would become suspect if a node changed ([[#status]], [[#impact]]). [[traces/review]] follows a review from the panel
+hop by hop.
 
 Where to start reading the code: [[src/cairn/tracking.py::assess]], which compares the graph with the lock file and
 returns what waits; then [[src/cairn/tracking.py::clear]], [[src/cairn/tracking.py::accept]] and
@@ -61,8 +61,15 @@ A fingerprint is a SHA-256 of a node's **normalized content**, so that only a ch
 | Principle | its body, like a doc section | as a doc section |
 
 Code is fingerprinted from tree-sitter's tree ([[design/python#tree-sitter]]): the adapter walks it, skips comment
-nodes, and joins the remaining tokens with single spaces. Reformatting, or editing a comment (links included), leaves
-the fingerprint unchanged. A link added in a comment is a link-set event instead ([[#link-set]]).
+nodes, and joins the remaining tokens with single spaces. Changing whitespace or line breaks, or editing a comment
+(links included), leaves the fingerprint unchanged. A link added in a comment is a link-set event instead
+([[#link-set]]).
+
+Only the space between tokens is ignored, not tokens themselves. So what a formatter changes beyond whitespace does
+change the fingerprint: a trailing comma it adds, the quotes of a string it rewrites, redundant brackets it adds or
+removes. A link from that code is then warned under the default rules. Ignoring trailing commas and quote style
+would be safe, since neither can change what code means; brackets would not, since telling redundant ones from
+meaningful ones takes more than comparing tokens. Neither is built ([[plan#deferred]]).
 
 A module's fingerprint covers the whole file, so it changes on almost any edit. That is why the default rules never
 watch code from the code side for anything stronger than a warning.
@@ -88,8 +95,9 @@ reviewed_at = "2026-11-23"
 kind = "no-impact"
 reason = "Completion only lists IDs; the new wording about titles does not change what is offered."
 cause = "REQ-EDT-007"
+cause_fingerprint = "c07d…"          # the cause as it was cleared; once it differs, the clearance is stale
 cleared_by = "…"
-cleared_at_fingerprint = "c07d…"     # see Open: stale clearances
+cleared_at = "2026-11-24"
 ```
 
 Principles are recorded the same way, as entries with one fingerprint and no link ([[REQ-LCK-004]]).
@@ -141,8 +149,7 @@ clear and review: **added**, **removed**, **relation changed**, or **moved** (re
 and relation). A removed `tests` link matters most: it is evidence disappearing.
 
 ### Clearance and review {#clearance}
-explains: [[REQ-CLR-001]], [[REQ-CLR-002]], [[REQ-CLR-003]], [[REQ-CLR-004]], [[REQ-CLR-006]], [[REQ-CLR-008]],
-[[REQ-CLR-009]]
+explains: [[REQ-CLR-001]], [[REQ-CLR-002]], [[REQ-CLR-003]], [[REQ-CLR-004]], [[REQ-CLR-006]], [[REQ-CLR-007]], [[REQ-CLR-008]], [[REQ-CLR-009]], [[REQ-CLR-010]]
 
 `cairn clear <link> --kind <kind> --reason "<reason>"` records a clearance with the cause and the clearer's git
 identity. Cairn rejects an empty or one-word reason; it does not judge the substance. `cairn review` then shows pending
@@ -163,6 +170,20 @@ record the actor from the client's own name, so an agent will not choose it.
 of them that need it with one kind and reason ([[REQ-CLR-009]]), and a link that differs can be cleared on its own
 first. **`intended`** is the kind for a link removed, moved or changed on purpose; a suspect link is `updated`,
 `no-impact` or `deferred`.
+
+**Reviewing a whole cause.** `cairn accept --cause` is the other half: it accepts every link under a cause that is
+ready for review and leaves the rest, those that still need a clearance, are stale or are deferred
+([[REQ-CLR-010]]). A link that is not ready is refused with what it waits for. Accepting takes a note if the reviewer
+has one. Rejecting needs one, because the note is all the clearer gets back: it says what was wrong with the
+clearance.
+
+**A clearance holds for the version it was made against.** `cairn clear` records the fingerprint the cause had when
+it was cleared (`cause_fingerprint` in the lock file) and keeps that version's text ([[#snapshots]]). If the cause
+changes again before the review, the two fingerprints differ and the clearance is **stale** ([[REQ-CLR-007]],
+[[src/cairn/tracking.py::_clearance_state]]). The link then waits for whoever cleared it, not for the reviewer:
+`cairn status` lists it under its own heading, `cairn explain` shows the old clearance and says the cause has
+changed since, and accepting or rejecting it is refused. Clearing it again, on its own or with `--cause`, replaces
+the clearance. So a reviewer never accepts a change the clearer did not see.
 
 A person who clears their own edit may also review it, which is not two parties. This is allowed and, for now, not
 marked; showing "cleared and reviewed by the same person", and a setting to forbid it in teams, are deferred.
@@ -197,6 +218,59 @@ is an item whose question is whether the withdrawal is right, listing the links 
 Rejected: reporting each reviewed link as a removed event, which is what happened before the field existed. Five
 withdrawn requirements gave the owner the same question several times over, and none of the answers said anything
 the withdrawal had not.
+
+### cairn status {#status}
+explains: [[REQ-QRY-012]]
+
+`cairn status` prints what waits. It decides nothing itself: [[src/cairn/tracking.py::assess]] compares the graph
+with the lock file and returns one review item per link that waits, with its kind, its state and its cause
+([[#as-built]]), and [[src/cairn/report.py::format_status]] prints that list. `cairn review`, `clear`, `accept` and
+the editor's panel start from the same list, so none of them can disagree with `status` about what waits.
+
+The output answers three questions, in this order:
+
+- **How much waits?** The first line counts the links, the causes they are under, and the links of each kind.
+- **Who has to act?** The items come by state, with the state that needs action first on top: what needs a
+  clearance, what has a stale clearance, what is ready for review, and last what is deferred. Whoever made the
+  change reads the first two, and the reviewer the third.
+- **Because of what?** Within a state the items are grouped under their cause, as review groups them
+  ([[#clearance]]). Each cause is a line with its ID and title, and each item under it a line with its kind and the
+  link, written as downstream, relation, upstream.
+
+A cleared link is listed as ready for review, under the kind it was cleared for. The clearance's kind and reason are
+not printed here; `cairn review` and `cairn explain` show them. A warned link and an added link are ready from the
+start, because they take no clearance ([[REQ-CLR-004]]). A withdrawal is an item too ([[#withdrawn]]), and is counted
+with the links in the first line. When nothing waits, `status` says so in one line. Either way it exits with 0: a
+link that waits is not an error ([[design/graph#commands]]).
+
+**The `full` detail level is not built.** [[REQ-QRY-012]] asks that at that level each item comes with the rule that
+fired and the difference that caused it. Detail levels come with the queries of slice 3 ([[plan]]). Until then
+`cairn explain` gives both for one link: the end that changed, its fingerprint at the last review and now, and the
+rule ([[#rules]]). `cairn review` shows the difference in the text ([[#snapshots]]).
+
+### cairn impact {#impact}
+explains: [[REQ-QRY-011]]
+
+`cairn impact <id>` answers a question before the edit: which links would a change to this node disturb? It compares
+no fingerprints. [[src/cairn/tracking.py::impact]] takes the node's tracked links as they are written now, names each
+by its upstream and downstream end ([[#rules]]), sees which of the two the node is, and looks up the level of the
+rule for that relation and that end. A link whose rule says `none` there is left out.
+[[src/cairn/report.py::format_impact]] prints a count, then one line per link with its level, suspect before warn.
+
+So the answer depends on the end the node is at. Under the default rules a change to a requirement would make every
+link to it suspect, and a change to the code that implements it would only warn. A change to a requirement that
+refines another would not disturb that link at all, since a `refines` link is watched from the refined end alone. A
+rule in `cairn.toml` changes the answer as it changes what happens ([[REQ-RUL-001]]).
+
+It lists the node's own links and no others. That is one hop, as for suspects ([[REQ-RUL-004]]): under a
+requirement, the links of the code that implements it are not listed. It also means `impact` does not follow a
+change outward. A change inside a method changes the fingerprints of the class and the module around it too, so
+their links are disturbed with the method's ([[design/graph#anchors-at]]), and `impact` on the method names the
+method's links only ([[#traps]]).
+
+An ID that is no node is refused on standard error, with exit code 1 and, until slice 3, without the close IDs that
+[[REQ-QRY-005]] asks of every query. Like every tracking command, `impact` reads `cairn.lock` first, although it uses
+nothing from it, so a lock file that cannot be read stops it too ([[REQ-CMD-001]]).
 
 ### As built {#as-built}
 
@@ -281,10 +355,28 @@ All four were answered by the owner in the walkthrough.
   fingerprint.
 - Two branches that clear the same link conflict on its lock entry. The fix is to rerun cairn after the merge, not to
   resolve the conflict by hand.
+- `cairn impact` names a node's own links. A change to a node also changes the fingerprint of every anchor or doc
+  section around it, and their links are disturbed with it; `impact` does not list those ([[#impact]]; open question
+  32 on [[changes/docs-and-tests]]).
+- A design test's link is `explains`, from its section, and the rule for `explains` watches the upstream end only. So a
+  changed design section makes its design tests' links suspect, but a changed design test makes nothing suspect. A
+  requirement test's `tests` link is watched at both ends. The owner chose the `Design:` line over a new relation
+  knowing design tests would be held less strictly ([[changes/docs-and-tests]]).
 
 ## Testing {#testing}
 
-`tests/test_tracking.py` builds a scratch repository, accepts its links, edits files and checks what waits: one claim
-per rule, state and event, withdrawals included. `tests/test_fingerprints.py`, `tests/test_lock.py` and `tests/test_rules.py` pin down the
-parts; `tests/test_tracking_cli.py` runs the commands end to end. The design was also tried by hand in a scratch
-repository before the tests were written ([[changes/slice-2]], decision 7).
+`tests/parts/test_tracking.py` builds a scratch repository, accepts its links, edits files and checks what waits: one
+claim per rule, state and event, withdrawals included. `tests/parts/test_fingerprints.py`, `tests/parts/test_lock.py`
+and `tests/parts/test_rules.py` pin down the parts. Most of these are design tests of the sections above
+([[testing#kinds]]): this is the part of cairn where a quiet mistake costs most.
+
+The requirement tests review links in a scratch repository, make one edit, and read what a user would:
+`tests/requirements/test_what_counts_as_a_change.py` for fingerprints, which a user sees only as a link that stays
+quiet or is flagged after an edit; `tests/requirements/test_lock_file.py` for `cairn.lock` and the snapshots;
+`tests/requirements/test_rule_table.py` for the rules and `cairn explain`;
+`tests/requirements/test_link_set_events.py` for links that are added, removed or moved and for withdrawals;
+`tests/requirements/test_clearance_and_review.py` for clearing, the actor, stale and deferred clearances, and review;
+and `tests/requirements/test_impact_and_status.py` for what `cairn impact` and `cairn status` list.
+
+The design was also tried by hand in a scratch repository before the tests were written ([[changes/slice-2]],
+decision 7).

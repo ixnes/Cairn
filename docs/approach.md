@@ -75,7 +75,7 @@ covered, catch a second mechanism built beside an existing one, and disagree wit
 every requirement.
 
 ## Tests are the most detailed layer of intent {#tests}
-explains: [[REQ-QRY-016]], [[REQ-QRY-018]], [[REQ-LNK-014]], [[REQ-LNK-015]]
+explains: [[REQ-QRY-016]], [[REQ-QRY-018]], [[REQ-LNK-014]], [[REQ-LNK-015]], [[REQ-LNK-021]]
 
 Tests are not only checks that the code works. A test's **claim**, written where the test's language puts a
 description (in Python, the first paragraph of the docstring), states one detail of required behavior, and the test
@@ -83,11 +83,13 @@ enforces it. The claims under a requirement are the requirement at its highest l
 organize thinking about testing: tests are the lowest layer of the hierarchy of intent.
 
 ```
-principle          intent no test can show       outputs are not quality records
-requirement        what must be true             cairn check reports links that cannot hold
-  refinement       a narrower requirement        (where there is one)
-    test claim     one case, exactly             a Design: line that links a requirement is an error
-      test body    the check that enforces it
+principle                    intent no test can show         outputs are not quality records
+requirement                  what must be true               cairn check reports links that cannot hold
+  refinement                 a narrower requirement          (where there is one)
+    requirement test claim   one observable case, exactly    a Design: line that links a requirement is an error
+      test body              the check that enforces it
+design section               how a part meets its requirements
+  design test claim          one detail of how the part works
 ```
 
 Claims are not requirements: they have no IDs and nothing links to them except through their test. But they are
@@ -97,22 +99,40 @@ reviewed as intent, so:
 - A test makes one claim.
 - Changing what a test claims is an intent change, flagged like a change to a requirement. Making a failing test pass by
   weakening its claim is the clearest case.
-- A test that links no requirement points at a missing requirement, or pins down behavior nobody decided on. The
-  second is allowed when it is meant, as an **internal** test marked with its reason; otherwise it is an error.
 
-End-to-end tests and unit tests differ in level of detail, not in kind. End-to-end claims are close to the requirement
-and in the user's words; unit claims pin down one part. End-to-end tests are now cheap to build and keep, so the top
-layer of claims can be executable too. Here, end-to-end means the outer boundary of this repository; testing that
-needs more than this repository is declared ([[#limits]]). How cairn's own tests are laid out is in [[testing]].
+### Three kinds of test {#kinds}
 
-A test that links no requirement is allowed only on purpose. Some are wanted, such as a unit test of a helper no
-requirement mentions, so such a test is marked internal with its reason, and a test that is neither linked nor marked
-is an error ([[REQ-LNK-014]]). Turning a test that linked a requirement into an internal one removes a claim from under
-that requirement, so it is an intent change.
+A requirement says what someone outside the code observes, so only a test that observes it from outside can show that
+it holds. A unit test calls one part from inside, under conditions its author chose: between the part and the product
+are the caller, the wiring and the real environment, and the unit test skips them. It gives early warning, says where
+a failure is and pins down detail. It is not evidence that a requirement holds. So tests come in three kinds, told
+apart by what they link:
+
+- A **requirement test** runs the product through an interface its spec names, on a real repository, and fakes nothing
+  inside the product. It links the requirement, and its claim is the requirement at its finest detail, in the user's
+  words. Only requirement tests count toward a requirement being tested. It is laid out the way a tester would carry it
+  out, as setup, steps and expected results, so that it can be rendered into a test protocol a person could perform
+  ([[testing#requirement-tests]]).
+- A **design test** calls one part directly and checks that it does what its design section says. It names the
+  section. Design tests are for the parts that deserve them: a design element important or complex enough that its
+  behavior should be spelled out, or critical enough to safeguard. They are not asked of every part.
+- An **internal test** is any other test, kept on purpose and marked with its reason: usually to cover code or to say
+  where a failure is, sometimes to pin down behavior nobody decided on.
+
+A test that is none of the three is an error ([[REQ-LNK-014]]). Which kind a test should be is a judgement that review
+keeps: cairn cannot tell whether a test fakes something. Here, the product's interfaces are those of this repository;
+testing that needs more than this repository is declared ([[#limits]]). How cairn's own tests are laid out is in
+[[testing]].
+
+Turning a requirement test into a design or internal test removes a claim from under its requirement, so it is an
+intent change.
 
 Rejected: treating tests only as checks of the code. Reviewers then have to read test code to learn what behavior is
 required, which is the barrier claims remove. Also rejected, for now: giving claims IDs of their own, which would
-duplicate each test's name and make every claim a link to maintain.
+duplicate each test's name and make every claim a link to maintain. Also rejected, after it was the rule until the
+`docs-and-tests` branch: letting any test link a requirement, on the view that end-to-end and unit tests differ only
+in level of detail. A test that called the config reader then stood as evidence for what the command line does, and 55
+of 75 tested requirements had no test that ran cairn at all ([[changes/docs-and-tests]]).
 
 ## Principles {#principles}
 explains: [[REQ-FMT-011]], [[REQ-LNK-013]], [[REQ-LCK-004]], [[REQ-QRY-019]]

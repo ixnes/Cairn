@@ -1,0 +1,7 @@
+def test_a_source_without_a_mode_is_refused(tmp_path: Path) -> None:
+    """A source with no `mode` is refused, naming the missing field.
+
+    Tests [[REQ-SRC-002]].
+    """
+    with pytest.raises(ConfigError, match="has no 'mode'"):
+        load_source(tmp_path, mode=None)

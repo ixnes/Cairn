@@ -19,8 +19,11 @@ From an idea to a requirement that is built, tested and explained. What makes a 
 3. **Explain it.** Add its ID to the `explains:` line of the design section that says how the code meets it, or write
    that section ([[guide/links#docs]]).
 4. **Implement it.** Link it from the docstring of the code that implements it.
-5. **Test it.** Write one test per claim, each docstring starting with the claim and then `Tests [[REQ-...]]`
-   ([[testing#claims]]). If it cannot be tested in this repository, say how it is tested with a `tested-by:` field
+5. **Test it.** Write one requirement test per claim in `tests/requirements/`: it runs cairn through the command
+   line or the language server, its docstring starts with the claim and then says `Tests [[REQ-...]]`, and its body
+   is laid out as setup, steps and expected results ([[testing#requirement-tests]]). A test that calls a part
+   directly does not test the requirement; it is a design test or an internal test ([[testing#design-tests]]). If
+   the requirement cannot be tested in this repository, say how it is tested with a `tested-by:` field
    ([[approach#limits]]).
 6. **Check it.** `uv run cairn check` reports no errors; `uv run cairn show REQ-...` lists the design section, the code
    and the claims, and the claims together say exactly how the requirement behaves.

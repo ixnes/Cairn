@@ -132,6 +132,12 @@ what changed in its cause for a suspect or warned link, or both ends side by sid
 - At the bottom, a note and the actions: **Accept** (also Ctrl+Enter), **Reject clearance** (needs the note), **Skip**
   and **Previous**.
 
+**The list is current.** Files change outside the editor: a coding agent edits them, a checkout swaps them, cairn
+writes `cairn.lock`. The language server hears only of the editor's own saves, so before answering the list it lists
+the repository's files afresh and rebuilds the graph, about a third of a second on cairn's own repository; and the
+extension watches the workspace and refreshes the list half a second after the last change on disk. Without this, a
+requirement added by an agent did not show up until something was saved in the editor.
+
 **Review next** (in either view's title bar, or the status bar item) shows the first link that waits for review.
 Accepting or rejecting moves on to the link that followed it; the queue goes area by area, cause by cause. The link
 view's content comes from one request, `cairn/linkDetail` ([[src/cairn/review_requests.py::link_detail]]), which builds
@@ -194,7 +200,18 @@ cairn's own sidebar, with the code always in the editor. The link view's content
 
 ## Testing {#testing}
 
-The navigation functions are tested directly on small graphs (`tests/test_navigation.py`). The server is tested end to
-end (`tests/test_lsp.py`): `tests/lsp_client.py` starts a real `cairn lsp` and exchanges JSON-RPC messages with it, the
-way an editor does, announcing what VS Code supports. The review panel's requests are tested the same way
-(`tests/test_review_panel.py`). The TypeScript in `editors/vscode` has no tests; it holds no logic that is not layout.
+The server is tested through its protocol (`tests/requirements/test_lsp.py`). Each test opens a scratch repository
+in an `Editor` (`tests/lsp_client.py`), which starts a real `cairn lsp` there and exchanges JSON-RPC messages with it
+the way an editor does, announcing what VS Code supports. The test says what a person does in the editor (open a
+file, go to definition on a link in a line), and the `Editor` sends the request an editor would send and gives the
+answer back in the same words: a file and a line counted from 1, the text a problem is under. The review panel's
+requests are tested the same way (`tests/requirements/test_review_panel.py`), sent as the extension sends them.
+These are the editor's requirement tests ([[testing#kinds]]).
+
+To read a file's problems, the `Editor` first asks the server a question with no effect and waits for the answer.
+The server deals with messages in the order they arrive and publishes diagnostics while it deals with the change that
+caused them, so by then the diagnostics of every earlier change have arrived.
+
+The navigation functions are also tested directly on small graphs (`tests/parts/test_navigation.py`), as internal
+tests, for the cases the server tests do not reach. The TypeScript in `editors/vscode` has no tests; it holds no
+logic that is not layout or wording.

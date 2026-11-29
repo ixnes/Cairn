@@ -1,0 +1,30 @@
+def _read_source(entry: dict[str, str], root: Path) -> Source:
+    """Return one `[[source]]`, refusing a field that is missing or cannot be used.
+
+    Checks each field as its requirement says: `id` ([[REQ-SRC-007]]), `path` ([[REQ-SRC-008]]), `mode`
+    ([[REQ-SRC-002]]) and `id_pattern` ([[REQ-SRC-010]]).
+    """
+    for key in ("id", "path", "mode", "id_pattern"):
+        if key not in entry:
+            raise ConfigError(f"a [[source]] in {CONFIG_FILE_NAME} has no {key!r}")
+        # TOML can hold numbers, lists and tables too; every source field is text.
+        if not isinstance(entry[key], str):
+            raise ConfigError(f"a [[source]] in {CONFIG_FILE_NAME} has {key} = {entry[key]!r}, which is not text")
+
+    source_id = entry["id"]
+    try:
+        mode = SourceMode(entry["mode"])
+    except ValueError as error:
+        allowed = ", ".join(mode.value for mode in SourceMode)
+        raise ConfigError(f"source {source_id!r} has mode {entry['mode']!r}; use one of: {allowed}") from error
+
+    try:
+        id_pattern = re.compile(entry["id_pattern"])
+    except re.error as error:
+        raise ConfigError(f"source {source_id!r} has an invalid id_pattern: {error}") from error
+
+    path = _normalize_path(entry["path"])
+    if not (root / path).exists():
+        raise ConfigError(f"source {source_id!r} has path {path!r}, which does not exist")
+
+    return Source(id=source_id, path=path, mode=mode, id_pattern=id_pattern)

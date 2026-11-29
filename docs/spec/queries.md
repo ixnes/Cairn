@@ -67,11 +67,23 @@ includes, for each, the rule that fired and the difference that caused it.
 
 `cairn guide` prints instructions for coding agents on using cairn, generated from the command registry.
 
-### A requirement is shown with its test claims {#REQ-QRY-016}
+### show {#REQ-QRY-022}
+
+`show` takes an ID and describes that one node: its kind, its file and line, its title, its fields and its text. It
+lists each tracked link of the node, worded from the node's own side (code `implements` a requirement, and the
+requirement is `implemented by` the code), with every place the link is written, and it lists each place that refers
+to the node. Given an ID that does not exist, it says so on standard error, suggests the closest existing IDs and
+exits with code 1.
+
+Note: The last sentence is what [[REQ-QRY-005]] asks of every query. Until slice 3 builds that, `show` is the only
+command that does it.
+
+### Linked tests are shown with their claims {#REQ-QRY-016}
 
 Wherever cairn shows a requirement with the tests linked to it (`cairn show`, `brief`, the docs site and the editor), it
-shows each test's claim beside the test's ID. Where a test's claim is written is decided by its language adapter, as
-[[REQ-LNK-009]] decides what is a test. A linked test with no claim is shown as having none.
+shows each test's claim beside the test's ID. It does the same wherever it shows a design section with the tests that
+check it ([[REQ-LNK-014]]). Where a test's claim is written is decided by its language adapter, as [[REQ-LNK-009]]
+decides what is a test. A linked test with no claim is shown as having none.
 
 ### A Python test's claim is its docstring's first paragraph {#REQ-QRY-018}
 refines: [[REQ-QRY-016]]

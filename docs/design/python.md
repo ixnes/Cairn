@@ -21,7 +21,7 @@ Where to start reading the code:
 - [[src/cairn/adapters/python.py::read_python]]: the whole adapter in one function, calling the steps below in order.
 - [[src/cairn/adapters/python.py::_collect_symbols]] and [[src/cairn/adapters/python.py::_anchor_for_comment]]: the two
   parts with rules worth reading closely.
-- `tests/test_python_adapter.py`: each rule below as a small example.
+- `tests/parts/test_python_adapter.py`: each rule below as a small example.
 
 ## tree-sitter in brief {#tree-sitter}
 
@@ -123,14 +123,22 @@ explains: [[REQ-LNK-015]]
 A test is marked internal by a paragraph of its docstring that starts with `Internal:`. The rest of the paragraph is
 the reason, and the adapter keeps it on the test's node ([[src/cairn/adapters/python.py::internal_reason_of]]). A mark
 with nothing after `Internal:` is an error at the test, because the reason is what makes the mark deliberate. The
-mark can be any paragraph but the first, which is the claim; by convention it is where the requirement links would be
-([[testing#claims]]).
+mark can be any paragraph but the first, which is the claim; by convention it is where the requirement links or the
+`Design:` line would be ([[testing#claims]]).
 
 ### Design lines {#design-lines}
+explains: [[REQ-LNK-021]]
 
 A line in a module's docstring that starts with `Design:` names the doc that explains the module, and its links get the
 context `Design:`, which the graph reads as `explains`. Every module in `src/cairn/` has one, pointing at its section in
 these design pages.
+
+The same line in a **test's** docstring names the design section the test checks, which makes it a design test
+([[testing#design-tests]]). The adapter reads `Design:` lines in module and test docstrings only
+([[src/cairn/adapters/python.py::_links_in_docstring]]); in any other docstring such a line is ordinary text, and a
+link on it is whatever a link in code is. The link is the same `explains` link either way: the section is its
+upstream end, so a change to the section makes the link suspect, and the question for whoever clears it is whether
+the test still checks what the section now says ([[design/tracking#rules]]).
 
 ## Why it is built this way {#why}
 
@@ -160,5 +168,10 @@ and editors show it. A separate `Claim:` line would duplicate it.
 
 ## Testing {#testing}
 
-`tests/test_python_adapter.py` gives each rule above as a small Python file written in the test, and checks the nodes
-and links the adapter returns.
+`tests/parts/test_python_adapter.py` gives each rule above as a small Python file written in the test, and checks the
+nodes and links the adapter returns. Those on symbols, attachment, names defined twice, what is a test, claims and
+marks are design tests of the sections above; the rest are internal. The requirements these sections explain are
+tested through the command line ([[testing#kinds]]): where links attach, and which anchors govern a line, in
+`tests/requirements/test_anchors.py`, what
+counts as a test in `tests/requirements/test_link_relations.py`, and claims and marks in
+`tests/requirements/test_kinds_of_test.py`.
